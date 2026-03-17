@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { useUiStore } from '@/stores/ui'
+import TheSidebar from './TheSidebar.vue'
+import TheHeader from './TheHeader.vue'
+
+const ui = useUiStore()
+</script>
+
+<template>
+  <div class="flex h-screen bg-amber-50 overflow-hidden">
+    <TheSidebar />
+    <div
+      class="flex flex-col flex-1 overflow-hidden transition-all duration-300"
+      :class="ui.sidebarOpen ? 'ml-64' : 'ml-16'"
+    >
+      <TheHeader />
+      <main class="flex-1 overflow-y-auto p-6">
+        <RouterView />
+      </main>
+    </div>
+  </div>
+</template>
