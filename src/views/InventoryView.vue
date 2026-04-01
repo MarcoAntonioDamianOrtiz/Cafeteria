@@ -126,7 +126,8 @@ function adjustStock(id: number, delta: number) {
             <button v-for="cat in categories" :key="cat"
                 class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all" :class="activeCategory === cat
                     ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'" @click="activeCategory = cat">
+                    : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'"
+                @click="activeCategory = cat">
                 <span v-if="cat !== 'Todos'">{{ categoryEmoji[cat] }}</span>
                 {{ cat }}
             </button>
@@ -177,7 +178,7 @@ function adjustStock(id: number, delta: number) {
                                 <div class="space-y-1.5">
                                     <p class="text-sm font-bold text-stone-800">
                                         {{ item.stock }} <span class="text-xs font-normal text-stone-400">{{ item.unit
-                                            }}</span>
+                                        }}</span>
                                     </p>
                                     <div class="w-24 h-1.5 bg-stone-100 rounded-full overflow-hidden">
                                         <div class="h-full rounded-full transition-all duration-500"
@@ -198,7 +199,7 @@ function adjustStock(id: number, delta: number) {
                                         class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-red-100 hover:text-red-600 flex items-center justify-center text-stone-600 font-bold transition-colors text-sm"
                                         @click="adjustStock(item.id, -1)">−</button>
                                     <span class="text-sm font-bold text-stone-700 w-6 text-center">{{ item.stock
-                                        }}</span>
+                                    }}</span>
                                     <button
                                         class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-green-100 hover:text-green-600 flex items-center justify-center text-stone-600 font-bold transition-colors text-sm"
                                         @click="adjustStock(item.id, 1)">+</button>
@@ -225,8 +226,7 @@ function adjustStock(id: number, delta: number) {
                     <Transition name="slide-up">
                         <div v-if="showModal" class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
                             <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
-                                <h3 class="font-bold text-stone-800">{{ editingItem ? 'Editar ingrediente' : 'Nuevo
-                                    ingrediente' }}</h3>
+                                <h3 class="font-bold text-stone-800">{{ editingItem ? 'Editar ingrediente' : 'Nuevo ingrediente' }}</h3>
                                 <button
                                     class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors"
                                     @click="closeModal">✕</button>

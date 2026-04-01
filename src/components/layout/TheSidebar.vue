@@ -50,15 +50,17 @@ function isActive(path: string) {
             </RouterLink>
         </nav>
 
-        <!-- Usuario + logout -->
+        <!-- Usuario + logout — reemplaza el bloque completo al fondo del sidebar -->
         <div class="border-t border-stone-700 p-4">
             <div class="flex items-center gap-3">
                 <div
                     class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-white text-sm font-bold shrink-0">
-                    {{ auth.user?.name?.charAt(0).toUpperCase() ?? 'A' }}
+                    {{ auth.user?.displayName?.charAt(0)?.toUpperCase() ?? auth.user?.email?.charAt(0)?.toUpperCase() ??
+                    'A' }}
                 </div>
                 <div v-if="ui.sidebarOpen" class="flex-1 overflow-hidden">
-                    <p class="text-sm font-medium text-white truncate">{{ auth.user?.name ?? 'Admin' }}</p>
+                    <p class="text-sm font-medium text-white truncate">{{ auth.user?.displayName ?? auth.user?.email ??
+                        'Admin' }}</p>
                     <p class="text-xs text-stone-400 truncate">{{ auth.user?.email ?? '' }}</p>
                 </div>
                 <button v-if="ui.sidebarOpen" class="text-stone-400 hover:text-red-400 transition-colors text-sm"

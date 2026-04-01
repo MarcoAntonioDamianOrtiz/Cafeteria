@@ -168,7 +168,7 @@ onMounted(() => {
                     <p class="text-sm text-stone-400">{{ order.customerPhone }}</p>
                 </div>
 
-                :href="`tel:${order.customerPhone}`"
+                <a>:href="`tel:${order.customerPhone}`"
                 class="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center text-green-600
                 hover:bg-green-200 transition-colors"
                 >

@@ -1,286 +1,349 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useUiStore } from '@/stores/ui'
-import { useAuthStore } from '@/stores/auth'
+import { ref, computed } from 'vue'
+import type { User } from '@/types/user.types'
+import type { UserRole } from '@/types/api.types'
 
-const ui = useUiStore()
-const auth = useAuthStore()
+const users = ref<User[]>([
+  { id: 1, name: 'Admin Principal',  email: 'admin@cafeteria.com',   role: 'admin',    isActive: true,  createdAt: '2023-08-01' },
+  { id: 2, name: 'Chef Roberto',     email: 'roberto@cafeteria.com', role: 'chef',     isActive: true,  createdAt: '2023-09-15' },
+  { id: 3, name: 'Cajera Laura',     email: 'laura@cafeteria.com',   role: 'cashier',  isActive: true,  createdAt: '2023-10-20' },
+  { id: 4, name: 'Repartidor Pedro', email: 'pedro@cafeteria.com',   role: 'delivery', isActive: true,  createdAt: '2024-01-05' },
+  { id: 5, name: 'Chef Daniela',     email: 'daniela@cafeteria.com', role: 'chef',     isActive: false, createdAt: '2023-11-10' },
+])
 
-const activeTab = ref<'general' | 'notifications' | 'account'>('general')
+const roleConfig: Record<UserRole, { label: string; classes: string; icon: string }> = {
+  admin:    { label: 'Administrador', classes: 'bg-purple-100 text-purple-700', icon: '👑' },
+  chef:     { label: 'Chef',          classes: 'bg-orange-100 text-orange-700', icon: '👨‍🍳' },
+  cashier:  { label: 'Cajero',        classes: 'bg-blue-100 text-blue-700',     icon: '💳' },
+  delivery: { label: 'Repartidor',    classes: 'bg-green-100 text-green-700',   icon: '🛵' },
+}
 
-const tabs = [
-    { label: 'General', value: 'general' as const },
-    { label: 'Notificaciones', value: 'notifications' as const },
-    { label: 'Mi cuenta', value: 'account' as const },
+const searchQuery = ref('')
+const activeRole = ref<UserRole | 'all'>('all')
+const showModal = ref(false)
+const editingUser = ref<User | null>(null)
+const deleteConfirmId = ref<number | null>(null)
+
+const form = ref({ name: '', email: '', role: 'cashier' as UserRole, isActive: true })
+
+const roleFilters: { label: string; value: UserRole | 'all' }[] = [
+  { label: 'Todos',           value: 'all'      },
+  { label: 'Administradores', value: 'admin'    },
+  { label: 'Chefs',           value: 'chef'     },
+  { label: 'Cajeros',         value: 'cashier'  },
+  { label: 'Repartidores',    value: 'delivery' },
 ]
 
-// Configuración general
-const generalSettings = ref({
-    cafeteriaName: 'Cafetería XD',
-    address: 'Av. Reforma 123, Col. Centro',
-    phone: '555-0000',
-    openTime: '08:00',
-    closeTime: '21:00',
-    currency: 'MXN',
-    deliveryEnabled: true,
-    deliveryFee: 25.00,
-    minOrderAmount: 50.00,
-})
+const filteredUsers = computed(() =>
+  users.value.filter(u => {
+    const matchRole = activeRole.value === 'all' || u.role === activeRole.value
+    const matchSearch =
+      u.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      u.email.toLowerCase().includes(searchQuery.value.toLowerCase())
+    return matchRole && matchSearch
+  })
+)
 
-// Notificaciones
-const notifSettings = ref({
-    newOrder: true,
-    orderReady: true,
-    lowStock: true,
-    dailyReport: false,
-    emailReports: false,
-    soundEnabled: true,
-})
+const countByRole = computed(() => ({
+  all:      users.value.length,
+  admin:    users.value.filter(u => u.role === 'admin').length,
+  chef:     users.value.filter(u => u.role === 'chef').length,
+  cashier:  users.value.filter(u => u.role === 'cashier').length,
+  delivery: users.value.filter(u => u.role === 'delivery').length,
+}))
 
-// Cuenta
-const accountForm = ref({
-    name: auth.user?.displayName ?? '',
-    email: auth.user?.email ?? '',
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-})
+function openCreate() {
+  editingUser.value = null
+  form.value = { name: '', email: '', role: 'cashier', isActive: true }
+  showModal.value = true
+}
 
-const saved = ref(false)
+function openEdit(user: User) {
+  editingUser.value = user
+  form.value = { name: user.name, email: user.email, role: user.role, isActive: user.isActive }
+  showModal.value = true
+}
 
-function saveSettings() {
-    // Cuando tengas backend: llamar al API para guardar
-    saved.value = true
-    setTimeout(() => { saved.value = false }, 2500)
+function closeModal() {
+  showModal.value = false
+  editingUser.value = null
+}
+
+function saveUser() {
+  if (editingUser.value) {
+    const idx = users.value.findIndex(u => u.id === editingUser.value!.id)
+    if (idx !== -1) users.value[idx] = { ...users.value[idx], ...form.value }
+  } else {
+    users.value.push({
+      id: Date.now(),
+      name: form.value.name,
+      email: form.value.email,
+      role: form.value.role,
+      isActive: form.value.isActive,
+      createdAt: new Date().toISOString().split('T')[0],
+    })
+  }
+  closeModal()
+}
+
+function toggleActive(user: User) {
+  user.isActive = !user.isActive
+}
+
+function deleteUser() {
+  if (deleteConfirmId.value === null) return
+  users.value = users.value.filter(u => u.id !== deleteConfirmId.value)
+  deleteConfirmId.value = null
+}
+
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function initials(name: string) {
+  return name.split(' ').map(n => n.charAt(0)).slice(0, 2).join('').toUpperCase()
 }
 </script>
 
 <template>
-    <div class="max-w-2xl mx-auto space-y-5">
+  <div class="space-y-5">
 
-        <!-- Tabs -->
-        <div class="flex bg-white border border-stone-200 rounded-xl p-1 gap-1 w-fit">
-            <button v-for="tab in tabs" :key="tab.value"
-                class="px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200" :class="activeTab === tab.value
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-stone-500 hover:text-stone-700'" @click="activeTab = tab.value">
-                {{ tab.label }}
-            </button>
-        </div>
-
-        <!-- Tab General -->
-        <div v-if="activeTab === 'general'" class="space-y-4">
-
-            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-stone-100 bg-stone-50">
-                    <h3 class="font-bold text-stone-800">Información de la cafetería</h3>
-                </div>
-                <div class="px-6 py-5 space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Nombre del negocio</label>
-                            <input v-model="generalSettings.cafeteriaName" type="text"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Teléfono</label>
-                            <input v-model="generalSettings.phone" type="tel"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="text-sm font-semibold text-stone-700">Dirección</label>
-                        <input v-model="generalSettings.address" type="text"
-                            class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                    </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Hora apertura</label>
-                            <input v-model="generalSettings.openTime" type="time"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Hora cierre</label>
-                            <input v-model="generalSettings.closeTime" type="time"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-stone-100 bg-stone-50">
-                    <h3 class="font-bold text-stone-800">Entrega a domicilio</h3>
-                </div>
-                <div class="px-6 py-5 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-semibold text-stone-700">Habilitar delivery</p>
-                            <p class="text-xs text-stone-400 mt-0.5">Permitir pedidos a domicilio desde la app</p>
-                        </div>
-                        <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
-                            :class="generalSettings.deliveryEnabled ? 'bg-orange-500' : 'bg-stone-300'"
-                            @click="generalSettings.deliveryEnabled = !generalSettings.deliveryEnabled">
-                            <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
-                                :class="generalSettings.deliveryEnabled ? 'translate-x-5' : 'translate-x-0.5'"></div>
-                        </div>
-                    </div>
-                    <div v-if="generalSettings.deliveryEnabled" class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Costo de envío ($)</label>
-                            <input v-model.number="generalSettings.deliveryFee" type="number" min="0" step="5"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="text-sm font-semibold text-stone-700">Pedido mínimo ($)</label>
-                            <input v-model.number="generalSettings.minOrderAmount" type="number" min="0" step="10"
-                                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Apariencia -->
-            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-stone-100 bg-stone-50">
-                    <h3 class="font-bold text-stone-800">Apariencia</h3>
-                </div>
-                <div class="px-6 py-5">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-semibold text-stone-700">Modo oscuro</p>
-                            <p class="text-xs text-stone-400 mt-0.5">Cambiar tema del panel</p>
-                        </div>
-                        <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
-                            :class="ui.isDark ? 'bg-orange-500' : 'bg-stone-300'" @click="ui.toggleDark()">
-                            <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
-                                :class="ui.isDark ? 'translate-x-5' : 'translate-x-0.5'"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tab Notificaciones -->
-        <div v-if="activeTab === 'notifications'">
-            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-stone-100 bg-stone-50">
-                    <h3 class="font-bold text-stone-800">Alertas del panel</h3>
-                </div>
-                <div class="divide-y divide-stone-50">
-                    <div v-for="(value, key) in notifSettings" :key="key"
-                        class="flex items-center justify-between px-6 py-4">
-                        <div>
-                            <p class="text-sm font-semibold text-stone-700">
-                                {{
-                                    key === 'newOrder' ? 'Nuevo pedido recibido' :
-                                        key === 'orderReady' ? 'Pedido listo para entregar' :
-                                            key === 'lowStock' ? 'Stock bajo en inventario' :
-                                                key === 'dailyReport' ? 'Reporte diario automático' :
-                                                    key === 'emailReports' ? 'Reportes por correo' :
-                                'Sonido de notificaciones'
-                                }}
-                            </p>
-                            <p class="text-xs text-stone-400 mt-0.5">
-                                {{
-                                    key === 'newOrder' ? 'Alerta cuando llegue un pedido nuevo' :
-                                        key === 'orderReady' ? 'Cuando el chef marque el pedido listo' :
-                                            key === 'lowStock' ? 'Cuando un ingrediente baje del mínimo' :
-                                                key === 'dailyReport' ? 'Resumen de ventas cada día a las 10pm' :
-                                                    key === 'emailReports' ? 'Enviar reportes semanales al correo' :
-                                'Reproducir sonido al recibir notificaciones'
-                                }}
-                            </p>
-                        </div>
-                        <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200 shrink-0"
-                            :class="notifSettings[key] ? 'bg-orange-500' : 'bg-stone-300'"
-                            @click="notifSettings[key] = !notifSettings[key]">
-                            <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
-                                :class="notifSettings[key] ? 'translate-x-5' : 'translate-x-0.5'"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tab Mi cuenta -->
-        <div v-if="activeTab === 'account'" class="space-y-4">
-            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-stone-100 bg-stone-50">
-                    <h3 class="font-bold text-stone-800">Información personal</h3>
-                </div>
-                <div class="px-6 py-5 space-y-4">
-                    <!-- Avatar -->
-                    <div class="flex items-center gap-4">
-                        <div
-                            class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-xl">
-                            {{ auth.user?.displayName?.charAt(0)?.toUpperCase() ?? 'A' }}
-                        </div>
-                        <div>
-                            <p class="font-bold text-stone-800">{{ auth.user?.displayName ?? 'Admin' }}</p>
-                            <p class="text-sm text-stone-400">{{ auth.user?.email ?? '' }}</p>
-                        </div>
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="text-sm font-semibold text-stone-700">Nombre</label>
-                        <input v-model="accountForm.name" type="text"
-                            class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="text-sm font-semibold text-stone-700">Correo electrónico</label>
-                        <input v-model="accountForm.email" type="email" disabled
-                            class="w-full px-4 py-2.5 text-sm border border-stone-100 rounded-xl bg-stone-50 text-stone-400 cursor-not-allowed" />
-                        <p class="text-xs text-stone-400">El correo se gestiona desde Firebase</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Zona de peligro -->
-            <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-red-100 bg-red-50">
-                    <h3 class="font-bold text-red-700">Zona de peligro</h3>
-                </div>
-                <div class="px-6 py-5 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-semibold text-stone-700">Cerrar sesión</p>
-                            <p class="text-xs text-stone-400 mt-0.5">Cerrar sesión en este dispositivo</p>
-                        </div>
-                        <button
-                            class="px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50 rounded-xl transition-colors"
-                            @click="auth.logout()">
-                            Cerrar sesión
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Botón guardar -->
-        <div v-if="activeTab !== 'account'" class="flex items-center justify-end gap-3">
-            <Transition name="fade">
-                <span v-if="saved" class="text-sm text-green-600 font-medium flex items-center gap-1.5">
-                    ✓ Cambios guardados
-                </span>
-            </Transition>
-            <button
-                class="px-6 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-all shadow-sm shadow-orange-200 hover:-translate-y-0.5 active:translate-y-0"
-                @click="saveSettings">
-                Guardar cambios
-            </button>
-        </div>
-
+    <!-- Barra superior -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <div class="relative flex-1">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">🔍</span>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Buscar por nombre o correo..."
+          class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
+        />
+      </div>
+      <button
+        class="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors shadow-sm shadow-orange-200"
+        @click="openCreate"
+      >
+        <span>+</span> Nuevo usuario
+      </button>
     </div>
+
+    <!-- Filtros por rol -->
+    <div class="flex flex-wrap gap-2">
+      <button
+        v-for="f in roleFilters"
+        :key="f.value"
+        class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all"
+        :class="activeRole === f.value
+          ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
+          : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'"
+        @click="activeRole = f.value"
+      >
+        {{ f.label }}
+        <span
+          class="text-xs px-1.5 py-0.5 rounded-full font-bold"
+          :class="activeRole === f.value ? 'bg-orange-400 text-white' : 'bg-stone-100 text-stone-500'"
+        >
+          {{ countByRole[f.value] }}
+        </span>
+      </button>
+    </div>
+
+    <!-- Grid de usuarios -->
+    <div v-if="filteredUsers.length === 0" class="bg-white rounded-2xl p-12 text-center border border-stone-100">
+      <p class="text-4xl mb-3">👤</p>
+      <p class="text-stone-500 font-medium">No hay usuarios que coincidan</p>
+    </div>
+
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div
+        v-for="user in filteredUsers"
+        :key="user.id"
+        class="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden"
+        :class="!user.isActive && 'opacity-60'"
+      >
+        <div class="p-5 space-y-4">
+          <!-- Avatar + info -->
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-sm shrink-0">
+              {{ initials(user.name) }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-stone-800 truncate">{{ user.name }}</p>
+              <p class="text-xs text-stone-400 truncate">{{ user.email }}</p>
+            </div>
+            <span
+              class="text-xs px-1.5 py-0.5 rounded-full font-semibold shrink-0"
+              :class="user.isActive ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-400'"
+            >
+              {{ user.isActive ? 'Activo' : 'Inactivo' }}
+            </span>
+          </div>
+
+          <!-- Rol -->
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
+            :class="roleConfig[user.role].classes"
+          >
+            {{ roleConfig[user.role].icon }} {{ roleConfig[user.role].label }}
+          </span>
+
+          <p class="text-xs text-stone-400">Miembro desde {{ formatDate(user.createdAt) }}</p>
+
+          <!-- Acciones -->
+          <div class="flex items-center gap-2 pt-1 border-t border-stone-50">
+            <button
+              class="flex-1 py-2 text-xs font-semibold rounded-xl transition-colors"
+              :class="user.isActive
+                ? 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                : 'bg-green-100 text-green-700 hover:bg-green-200'"
+              @click="toggleActive(user)"
+            >
+              {{ user.isActive ? 'Desactivar' : 'Activar' }}
+            </button>
+            <button
+              class="flex-1 py-2 text-xs font-semibold bg-orange-100 text-orange-700 hover:bg-orange-200 rounded-xl transition-colors"
+              @click="openEdit(user)"
+            >
+              ✏ Editar
+            </button>
+            <button
+              class="w-8 h-8 flex items-center justify-center text-red-400 hover:bg-red-50 rounded-xl transition-colors"
+              @click="deleteConfirmId = user.id"
+            >
+              🗑
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal crear/editar -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div
+          v-if="showModal"
+          class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          @click.self="closeModal"
+        >
+          <Transition name="slide-up">
+            <div v-if="showModal" class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+              <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+                <h3 class="font-bold text-stone-800">{{ editingUser ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+                <button
+                  class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors"
+                  @click="closeModal"
+                >✕</button>
+              </div>
+              <form class="px-6 py-5 space-y-4" @submit.prevent="saveUser">
+                <div class="space-y-1.5">
+                  <label class="text-sm font-semibold text-stone-700">Nombre completo</label>
+                  <input
+                    v-model="form.name"
+                    type="text"
+                    required
+                    placeholder="Ej. Chef Roberto"
+                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
+                  />
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-sm font-semibold text-stone-700">Correo electrónico</label>
+                  <input
+                    v-model="form.email"
+                    type="email"
+                    required
+                    placeholder="usuario@cafeteria.com"
+                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
+                  />
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-sm font-semibold text-stone-700">Rol</label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button
+                      v-for="role in (['admin', 'chef', 'cashier', 'delivery'] as UserRole[])"
+                      :key="role"
+                      type="button"
+                      class="flex items-center gap-2 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all"
+                      :class="form.role === role
+                        ? 'border-orange-500 bg-orange-50 text-orange-700'
+                        : 'border-stone-200 text-stone-600 hover:border-stone-300'"
+                      @click="form.role = role"
+                    >
+                      {{ roleConfig[role].icon }} {{ roleConfig[role].label }}
+                    </button>
+                  </div>
+                </div>
+                <label class="flex items-center gap-3 cursor-pointer">
+                  <div
+                    class="relative w-11 h-6 rounded-full transition-colors duration-200"
+                    :class="form.isActive ? 'bg-orange-500' : 'bg-stone-300'"
+                    @click="form.isActive = !form.isActive"
+                  >
+                    <div
+                      class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+                      :class="form.isActive ? 'translate-x-5' : 'translate-x-0.5'"
+                    ></div>
+                  </div>
+                  <span class="text-sm font-medium text-stone-700">
+                    {{ form.isActive ? 'Usuario activo' : 'Usuario inactivo' }}
+                  </span>
+                </label>
+                <div class="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    class="flex-1 py-3 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
+                    @click="closeModal"
+                  >Cancelar</button>
+                  <button
+                    type="submit"
+                    class="flex-1 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors"
+                  >{{ editingUser ? 'Guardar cambios' : 'Crear usuario' }}</button>
+                </div>
+              </form>
+            </div>
+          </Transition>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Modal confirmar eliminar -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div
+          v-if="deleteConfirmId !== null"
+          class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          @click.self="deleteConfirmId = null"
+        >
+          <Transition name="slide-up">
+            <div v-if="deleteConfirmId !== null" class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center space-y-4">
+              <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-2xl mx-auto">🗑</div>
+              <div>
+                <h3 class="font-bold text-stone-800">¿Eliminar usuario?</h3>
+                <p class="text-sm text-stone-500 mt-1">Esta acción no se puede deshacer.</p>
+              </div>
+              <div class="flex gap-3">
+                <button
+                  class="flex-1 py-2.5 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
+                  @click="deleteConfirmId = null"
+                >Cancelar</button>
+                <button
+                  class="flex-1 py-2.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors"
+                  @click="deleteUser"
+                >Sí, eliminar</button>
+              </div>
+            </div>
+          </Transition>
+        </div>
+      </Transition>
+    </Teleport>
+
+  </div>
 </template>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-    transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-    opacity: 0;
-}
+.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+.slide-up-enter-active { transition: transform 0.25s ease, opacity 0.25s ease; }
+.slide-up-leave-active { transition: transform 0.2s ease, opacity 0.2s ease; }
+.slide-up-enter-from { transform: translateY(20px); opacity: 0; }
+.slide-up-leave-to { transform: translateY(10px); opacity: 0; }
 </style>
