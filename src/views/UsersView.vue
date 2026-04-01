@@ -338,12 +338,3 @@ function initials(name: string) {
 
   </div>
 </template>
-
-<style scoped>
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
-.slide-up-enter-active { transition: transform 0.25s ease, opacity 0.25s ease; }
-.slide-up-leave-active { transition: transform 0.2s ease, opacity 0.2s ease; }
-.slide-up-enter-from { transform: translateY(20px); opacity: 0; }
-.slide-up-leave-to { transform: translateY(10px); opacity: 0; }
-</style>

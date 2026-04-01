@@ -7,7 +7,10 @@ const ui = useUiStore()
 </script>
 
 <template>
-  <div class="flex h-screen bg-amber-50 overflow-hidden">
+  <div
+    class="flex h-screen overflow-hidden transition-colors duration-200"
+    :class="ui.isDark ? 'dark bg-stone-900' : 'bg-amber-50'"
+  >
     <TheSidebar />
     <div
       class="flex flex-col flex-1 overflow-hidden transition-all duration-300"

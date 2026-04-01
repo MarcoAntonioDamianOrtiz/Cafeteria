@@ -1,1 +1,609 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* ============================================================
+   LAYOUT PRINCIPAL
+   ============================================================ */
+@layer components {
+
+  /* Contenedor raíz de la app */
+  .app-root {
+    @apply flex h-screen overflow-hidden bg-amber-50;
+  }
+
+  /* Área de contenido principal (a la derecha del sidebar) */
+  .app-main {
+    @apply flex flex-col flex-1 min-w-0 overflow-hidden transition-all duration-300;
+  }
+
+  .app-main--expanded {
+    @apply ml-64;
+  }
+
+  .app-main--collapsed {
+    @apply ml-16;
+  }
+
+  /* Contenido scrolleable debajo del header */
+  .app-content {
+    @apply flex-1 overflow-y-auto p-6;
+  }
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+@layer components {
+  .sidebar {
+    @apply fixed top-0 left-0 h-full z-40 flex flex-col bg-stone-900 text-white transition-all duration-300 overflow-hidden;
+  }
+
+  .sidebar--open {
+    @apply w-64;
+  }
+
+  .sidebar--collapsed {
+    @apply w-16;
+  }
+
+  /* Logo / cabecera del sidebar */
+  .sidebar__logo {
+    @apply flex items-center gap-3 px-4 py-5 border-b border-stone-700 shrink-0;
+  }
+
+  .sidebar__logo-icon {
+    @apply w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center text-white font-bold text-lg shrink-0;
+  }
+
+  .sidebar__logo-name {
+    @apply font-bold text-white leading-tight whitespace-nowrap;
+  }
+
+  .sidebar__logo-sub {
+    @apply text-xs text-orange-400 whitespace-nowrap;
+  }
+
+  /* Navegación */
+  .sidebar__nav {
+    @apply flex-1 py-4 overflow-y-auto overflow-x-hidden;
+  }
+
+  .sidebar__nav-link {
+    @apply flex items-center gap-3 mx-2 px-3 py-3 rounded-xl transition-all duration-200;
+  }
+
+  .sidebar__nav-link--active {
+    @apply bg-orange-500 text-white;
+  }
+
+  .sidebar__nav-link--inactive {
+    @apply text-stone-400 hover:bg-stone-800 hover:text-white;
+  }
+
+  .sidebar__nav-icon {
+    @apply text-lg shrink-0 w-6 text-center;
+  }
+
+  .sidebar__nav-label {
+    @apply text-sm font-medium whitespace-nowrap overflow-hidden;
+  }
+
+  /* Pie del sidebar: usuario */
+  .sidebar__footer {
+    @apply border-t border-stone-700 p-4 shrink-0;
+  }
+
+  .sidebar__user {
+    @apply flex items-center gap-3;
+  }
+
+  .sidebar__avatar {
+    @apply w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-white text-sm font-bold shrink-0;
+  }
+
+  .sidebar__user-name {
+    @apply text-sm font-medium text-white truncate;
+  }
+
+  .sidebar__user-email {
+    @apply text-xs text-stone-400 truncate;
+  }
+
+  .sidebar__logout-btn {
+    @apply text-stone-400 hover:text-red-400 transition-colors text-sm shrink-0;
+  }
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+@layer components {
+  .app-header {
+    @apply bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between shrink-0 z-30;
+  }
+
+  .header__left {
+    @apply flex items-center gap-4;
+  }
+
+  .header__toggle-btn {
+    @apply w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 flex items-center justify-center transition-colors;
+  }
+
+  .header__toggle-icon {
+    @apply text-stone-600 text-sm;
+  }
+
+  .header__title {
+    @apply text-lg font-bold text-stone-800;
+  }
+
+  .header__date {
+    @apply text-xs text-stone-400;
+  }
+
+  .header__actions {
+    @apply flex items-center gap-3;
+  }
+
+  .header__btn {
+    @apply flex items-center gap-2 px-4 py-2 text-sm text-stone-600 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors;
+  }
+
+  .header__btn--icon {
+    @apply relative w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 flex items-center justify-center transition-colors;
+  }
+
+  .header__notif-dot {
+    @apply absolute top-1.5 right-1.5 w-2 h-2 bg-orange-500 rounded-full;
+  }
+
+  .header__btn--primary {
+    @apply flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors;
+  }
+}
+
+/* ============================================================
+   CARDS / PANELES GENÉRICOS
+   ============================================================ */
+@layer components {
+
+  /* Tarjeta base blanca con borde suave */
+  .card {
+    @apply bg-white rounded-2xl border border-stone-100 shadow-sm;
+  }
+
+  /* Cabecera de tarjeta con fondo gris claro */
+  .card__header {
+    @apply flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-stone-50;
+  }
+
+  .card__title {
+    @apply text-base font-bold text-stone-800;
+  }
+
+  .card__body {
+    @apply px-6 py-5;
+  }
+
+  /* Tarjeta de métrica (dashboard) */
+  .metric-card {
+    @apply bg-white rounded-2xl p-5 border border-stone-100 shadow-sm hover:shadow-md transition-shadow;
+  }
+
+  .metric-card__label {
+    @apply text-sm text-stone-500 font-medium;
+  }
+
+  .metric-card__value {
+    @apply text-3xl font-bold text-stone-800 mb-2;
+  }
+
+  .metric-card__change--positive {
+    @apply text-xs font-medium text-green-600;
+  }
+
+  .metric-card__change--negative {
+    @apply text-xs font-medium text-red-500;
+  }
+}
+
+/* ============================================================
+   TABLAS
+   ============================================================ */
+@layer components {
+  .table-wrapper {
+    @apply overflow-x-auto;
+  }
+
+  .table {
+    @apply w-full;
+  }
+
+  .table__head-row {
+    @apply bg-stone-50 border-b border-stone-100;
+  }
+
+  .table__th {
+    @apply text-left text-xs font-semibold text-stone-400 uppercase tracking-wide px-6 py-3;
+  }
+
+  .table__row {
+    @apply hover:bg-orange-50 transition-colors cursor-pointer;
+  }
+
+  .table__td {
+    @apply px-6 py-4;
+  }
+
+  .table__divider {
+    @apply divide-y divide-stone-50;
+  }
+}
+
+/* ============================================================
+   BADGES / ETIQUETAS DE ESTADO
+   ============================================================ */
+@layer components {
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+
+  .badge--pending {
+    @apply bg-amber-100 text-amber-700;
+  }
+
+  .badge--preparing {
+    @apply bg-blue-100 text-blue-700;
+  }
+
+  .badge--ready {
+    @apply bg-green-100 text-green-700;
+  }
+
+  .badge--delivered {
+    @apply bg-stone-100 text-stone-600;
+  }
+
+  .badge--cancelled {
+    @apply bg-red-100 text-red-600;
+  }
+
+  /* Dot de estado (bolita de color) */
+  .status-dot {
+    @apply w-1.5 h-1.5 rounded-full;
+  }
+
+  .status-dot--pending {
+    @apply bg-amber-500;
+  }
+
+  .status-dot--preparing {
+    @apply bg-blue-500;
+  }
+
+  .status-dot--ready {
+    @apply bg-green-500;
+  }
+
+  .status-dot--delivered {
+    @apply bg-stone-400;
+  }
+
+  .status-dot--cancelled {
+    @apply bg-red-500;
+  }
+}
+
+/* ============================================================
+   BOTONES
+   ============================================================ */
+@layer components {
+  .btn {
+    @apply flex items-center justify-center gap-2 text-sm font-medium rounded-xl transition-all duration-200;
+  }
+
+  /* Primario naranja */
+  .btn--primary {
+    @apply px-5 py-2.5 font-bold text-white bg-orange-500 hover:bg-orange-600 shadow-sm shadow-orange-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  /* Secundario / outline */
+  .btn--secondary {
+    @apply px-5 py-2.5 text-stone-600 border border-stone-200 hover:bg-stone-50;
+  }
+
+  /* Peligro / rojo */
+  .btn--danger {
+    @apply px-5 py-2.5 font-bold text-white bg-red-500 hover:bg-red-600;
+  }
+
+  /* Solo icono cuadrado */
+  .btn--icon {
+    @apply w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200;
+  }
+
+  /* Enlace de texto */
+  .btn--link {
+    @apply text-sm font-medium text-orange-500 hover:text-orange-600;
+  }
+}
+
+/* ============================================================
+   FORMULARIOS
+   ============================================================ */
+@layer components {
+  .form-label {
+    @apply text-sm font-semibold text-stone-700;
+  }
+
+  .form-input {
+    @apply w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all;
+  }
+
+  .form-input--error {
+    @apply border-red-300 bg-red-50;
+  }
+
+  .form-textarea {
+    @apply w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all resize-none;
+  }
+
+  .form-select {
+    @apply w-full px-4 py-2.5 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400;
+  }
+
+  .form-error {
+    @apply text-xs text-red-500;
+  }
+
+  .form-hint {
+    @apply text-xs text-stone-400;
+  }
+
+  /* Toggle switch */
+  .toggle {
+    @apply relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200;
+  }
+
+  .toggle--on {
+    @apply bg-orange-500;
+  }
+
+  .toggle--off {
+    @apply bg-stone-300;
+  }
+
+  .toggle__thumb {
+    @apply absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200;
+  }
+
+  .toggle__thumb--on {
+    @apply translate-x-5;
+  }
+
+  .toggle__thumb--off {
+    @apply translate-x-0.5;
+  }
+
+  /* Buscador con ícono izquierdo */
+  .search-wrapper {
+    @apply relative flex-1;
+  }
+
+  .search-icon {
+    @apply absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm;
+  }
+
+  .search-input {
+    @apply w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent;
+  }
+}
+
+/* ============================================================
+   FILTROS / TABS DE CATEGORÍA
+   ============================================================ */
+@layer components {
+  .filter-btn {
+    @apply flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all;
+  }
+
+  .filter-btn--active {
+    @apply bg-orange-500 text-white shadow-sm shadow-orange-200;
+  }
+
+  .filter-btn--inactive {
+    @apply bg-white text-stone-600 border border-stone-200 hover:border-orange-300;
+  }
+
+  .filter-count {
+    @apply text-xs px-1.5 py-0.5 rounded-full font-bold;
+  }
+
+  .filter-count--active {
+    @apply bg-orange-400 text-white;
+  }
+
+  .filter-count--inactive {
+    @apply bg-stone-100 text-stone-500;
+  }
+}
+
+/* ============================================================
+   MODALES
+   ============================================================ */
+@layer components {
+  .modal-backdrop {
+    @apply fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4;
+  }
+
+  .modal {
+    @apply bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden;
+  }
+
+  .modal__header {
+    @apply flex items-center justify-between px-6 py-4 border-b border-stone-100;
+  }
+
+  .modal__title {
+    @apply font-bold text-stone-800;
+  }
+
+  .modal__close {
+    @apply w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors;
+  }
+
+  .modal__body {
+    @apply px-6 py-5 space-y-4;
+  }
+
+  .modal__footer {
+    @apply flex gap-3 px-6 pb-6;
+  }
+}
+
+/* ============================================================
+   AVATAR / INICIALES DE USUARIO
+   ============================================================ */
+@layer components {
+  .avatar {
+    @apply rounded-full flex items-center justify-center text-white font-bold shrink-0;
+  }
+
+  .avatar--sm {
+    @apply w-7 h-7 text-xs;
+  }
+
+  .avatar--md {
+    @apply w-9 h-9 text-sm;
+  }
+
+  .avatar--lg {
+    @apply w-12 h-12 text-base;
+  }
+
+  .avatar--orange {
+    @apply bg-orange-500;
+  }
+
+  .avatar--gradient {
+    @apply bg-gradient-to-br from-orange-400 to-orange-600;
+  }
+}
+
+/* ============================================================
+   BARRAS DE PROGRESO
+   ============================================================ */
+@layer components {
+  .progress-track {
+    @apply h-1.5 bg-stone-100 rounded-full overflow-hidden;
+  }
+
+  .progress-bar {
+    @apply h-full rounded-full transition-all duration-700;
+  }
+
+  .progress-bar--orange {
+    @apply bg-orange-500;
+  }
+
+  .progress-bar--green {
+    @apply bg-green-500;
+  }
+
+  .progress-bar--amber {
+    @apply bg-amber-500;
+  }
+
+  .progress-bar--red {
+    @apply bg-red-500;
+  }
+}
+
+/* ============================================================
+   ALERTAS / BANNERS INFORMATIVOS
+   ============================================================ */
+@layer components {
+  .alert {
+    @apply flex items-center gap-3 px-5 py-4 rounded-2xl;
+  }
+
+  .alert--warning {
+    @apply bg-amber-50 border border-amber-200;
+  }
+
+  .alert--danger {
+    @apply bg-red-50 border border-red-200;
+  }
+
+  .alert__title {
+    @apply font-semibold text-amber-800;
+  }
+
+  .alert__sub {
+    @apply text-sm text-amber-600;
+  }
+}
+
+/* ============================================================
+   ESTADO VACÍO (empty state)
+   ============================================================ */
+@layer components {
+  .empty-state {
+    @apply bg-white rounded-2xl p-12 text-center border border-stone-100 shadow-sm;
+  }
+
+  .empty-state__icon {
+    @apply text-4xl mb-3;
+  }
+
+  .empty-state__title {
+    @apply text-stone-500 font-medium;
+  }
+
+  .empty-state__sub {
+    @apply text-stone-400 text-sm mt-1;
+  }
+}
+
+/* ============================================================
+   ANIMACIONES / TRANSICIONES VUE
+   ============================================================ */
+@layer utilities {
+
+  /* Fade simple */
+  .fade-enter-active,
+  .fade-leave-active {
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .fade-enter-from,
+  .fade-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  /* Slide up (para modales) */
+  .slide-up-enter-active {
+    transition:
+      transform 0.25s ease,
+      opacity 0.25s ease;
+  }
+
+  .slide-up-leave-active {
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .slide-up-enter-from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+
+  .slide-up-leave-to {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}

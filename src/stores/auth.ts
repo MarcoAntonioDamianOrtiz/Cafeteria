@@ -3,12 +3,11 @@ import { defineStore } from 'pinia'
 import { useRouter } from 'vue-router'
 import {
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   onAuthStateChanged,
   type User,
 } from 'firebase/auth'
-import { auth, googleProvider } from '@/services/firebase'
+import { auth } from '@/services/firebase'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()
@@ -18,7 +17,7 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref<string | null>(null)
 
   const isAuthenticated = computed(() => !!user.value)
-  const isAdmin = computed(() => true) // todos son admin por ahora, ajustar con roles reales
+  const isAdmin = computed(() => true)
 
   function init() {
     onAuthStateChanged(auth, (firebaseUser) => {
@@ -35,22 +34,6 @@ export const useAuthStore = defineStore('auth', () => {
       await router.push('/dashboard')
     } catch (e: unknown) {
       error.value = getErrorMessage((e as { code?: string }).code ?? '')
-    } finally {
-      isLoading.value = false
-    }
-  }
-
-  async function loginWithGoogle() {
-    isLoading.value = true
-    error.value = null
-    try {
-      await signInWithPopup(auth, googleProvider)
-      await router.push('/dashboard')
-    } catch (e: unknown) {
-      const err = e as { code?: string }
-      if (err.code !== 'auth/popup-closed-by-user') {
-        error.value = getErrorMessage(err.code ?? '')
-      }
     } finally {
       isLoading.value = false
     }
@@ -75,5 +58,5 @@ export const useAuthStore = defineStore('auth', () => {
     return messages[code] ?? 'Ocurrió un error. Intenta de nuevo'
   }
 
-  return { user, isLoading, isInitialized, error, isAuthenticated, isAdmin, init, login, loginWithGoogle, logout }
+  return { user, isLoading, isInitialized, error, isAuthenticated, isAdmin, init, login, logout }
 })
