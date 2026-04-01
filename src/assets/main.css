@@ -4,7 +4,6 @@
    LAYOUT PRINCIPAL
    ============================================================ */
 @layer components {
-
   /* Contenedor raíz de la app */
   .app-root {
     @apply flex h-screen overflow-hidden bg-amber-50;
@@ -166,7 +165,6 @@
    CARDS / PANELES GENÉRICOS
    ============================================================ */
 @layer components {
-
   /* Tarjeta base blanca con borde suave */
   .card {
     @apply bg-white rounded-2xl border border-stone-100 shadow-sm;
@@ -486,7 +484,7 @@
   }
 
   .avatar--gradient {
-    @apply bg-gradient-to-br from-orange-400 to-orange-600;
+    @apply bg-linear-to-br from-orange-400 to-orange-600;
   }
 }
 
@@ -569,7 +567,6 @@
    ANIMACIONES / TRANSICIONES VUE
    ============================================================ */
 @layer utilities {
-
   /* Fade simple */
   .fade-enter-active,
   .fade-leave-active {

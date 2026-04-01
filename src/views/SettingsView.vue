@@ -9,38 +9,38 @@ const auth = useAuthStore()
 const activeTab = ref<'general' | 'notifications' | 'account'>('general')
 
 const tabs = [
-  { label: 'General',        value: 'general'       as const },
+  { label: 'General', value: 'general' as const },
   { label: 'Notificaciones', value: 'notifications' as const },
-  { label: 'Mi cuenta',      value: 'account'       as const },
+  { label: 'Mi cuenta', value: 'account' as const },
 ]
 
 const generalSettings = ref({
-  cafeteriaName:   'Cafetería XD',
-  address:         'Av. Reforma 123, Col. Centro',
-  phone:           '555-0000',
-  openTime:        '08:00',
-  closeTime:       '21:00',
+  cafeteriaName: 'Cafetería XD',
+  address: 'Av. Reforma 123, Col. Centro',
+  phone: '555-0000',
+  openTime: '08:00',
+  closeTime: '21:00',
   deliveryEnabled: true,
-  deliveryFee:     25.00,
-  minOrderAmount:  50.00,
+  deliveryFee: 25.00,
+  minOrderAmount: 50.00,
 })
 
 const notifSettings = ref({
-  newOrder:      true,
-  orderReady:    true,
-  lowStock:      true,
-  dailyReport:   false,
-  emailReports:  false,
-  soundEnabled:  true,
+  newOrder: true,
+  orderReady: true,
+  lowStock: true,
+  dailyReport: false,
+  emailReports: false,
+  soundEnabled: true,
 })
 
 const notifLabels: Record<string, { title: string; desc: string }> = {
-  newOrder:     { title: 'Nuevo pedido recibido',       desc: 'Alerta cuando llegue un pedido nuevo' },
-  orderReady:   { title: 'Pedido listo para entregar',  desc: 'Cuando el chef marque el pedido listo' },
-  lowStock:     { title: 'Stock bajo en inventario',    desc: 'Cuando un ingrediente baje del mínimo' },
-  dailyReport:  { title: 'Reporte diario automático',   desc: 'Resumen de ventas cada día a las 10pm' },
-  emailReports: { title: 'Reportes por correo',         desc: 'Enviar reportes semanales al correo' },
-  soundEnabled: { title: 'Sonido de notificaciones',    desc: 'Reproducir sonido al recibir alertas' },
+  newOrder: { title: 'Nuevo pedido recibido', desc: 'Alerta cuando llegue un pedido nuevo' },
+  orderReady: { title: 'Pedido listo para entregar', desc: 'Cuando el chef marque el pedido listo' },
+  lowStock: { title: 'Stock bajo en inventario', desc: 'Cuando un ingrediente baje del mínimo' },
+  dailyReport: { title: 'Reporte diario automático', desc: 'Resumen de ventas cada día a las 10pm' },
+  emailReports: { title: 'Reportes por correo', desc: 'Enviar reportes semanales al correo' },
+  soundEnabled: { title: 'Sonido de notificaciones', desc: 'Reproducir sonido al recibir alertas' },
 }
 
 const accountName = ref(auth.user?.displayName ?? '')
@@ -57,15 +57,10 @@ function saveSettings() {
 
     <!-- Tabs -->
     <div class="flex bg-white border border-stone-200 rounded-xl p-1 gap-1 w-fit">
-      <button
-        v-for="tab in tabs"
-        :key="tab.value"
-        class="px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200"
-        :class="activeTab === tab.value
+      <button v-for="tab in tabs" :key="tab.value"
+        class="px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200" :class="activeTab === tab.value
           ? 'bg-orange-500 text-white shadow-sm'
-          : 'text-stone-500 hover:text-stone-700'"
-        @click="activeTab = tab.value"
-      >
+          : 'text-stone-500 hover:text-stone-700'" @click="activeTab = tab.value">
         {{ tab.label }}
       </button>
     </div>
@@ -80,25 +75,30 @@ function saveSettings() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Nombre del negocio</label>
-              <input v-model="generalSettings.cafeteriaName" type="text" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model="generalSettings.cafeteriaName" type="text"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Teléfono</label>
-              <input v-model="generalSettings.phone" type="tel" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model="generalSettings.phone" type="tel"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
           </div>
           <div class="space-y-1.5">
             <label class="text-sm font-semibold text-stone-700">Dirección</label>
-            <input v-model="generalSettings.address" type="text" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+            <input v-model="generalSettings.address" type="text"
+              class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Hora apertura</label>
-              <input v-model="generalSettings.openTime" type="time" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model="generalSettings.openTime" type="time"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Hora cierre</label>
-              <input v-model="generalSettings.closeTime" type="time" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model="generalSettings.closeTime" type="time"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
           </div>
         </div>
@@ -115,22 +115,23 @@ function saveSettings() {
               <p class="text-sm font-semibold text-stone-700">Habilitar delivery</p>
               <p class="text-xs text-stone-400 mt-0.5">Permitir pedidos a domicilio desde la app</p>
             </div>
-            <div
-              class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
+            <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
               :class="generalSettings.deliveryEnabled ? 'bg-orange-500' : 'bg-stone-300'"
-              @click="generalSettings.deliveryEnabled = !generalSettings.deliveryEnabled"
-            >
-              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200" :class="generalSettings.deliveryEnabled ? 'translate-x-5' : 'translate-x-0.5'"></div>
+              @click="generalSettings.deliveryEnabled = !generalSettings.deliveryEnabled">
+              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+                :class="generalSettings.deliveryEnabled ? 'translate-x-5' : 'translate-x-0.5'"></div>
             </div>
           </div>
           <div v-if="generalSettings.deliveryEnabled" class="grid grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Costo de envío ($)</label>
-              <input v-model.number="generalSettings.deliveryFee" type="number" min="0" step="5" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model.number="generalSettings.deliveryFee" type="number" min="0" step="5"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
             <div class="space-y-1.5">
               <label class="text-sm font-semibold text-stone-700">Pedido mínimo ($)</label>
-              <input v-model.number="generalSettings.minOrderAmount" type="number" min="0" step="10" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+              <input v-model.number="generalSettings.minOrderAmount" type="number" min="0" step="10"
+                class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
             </div>
           </div>
         </div>
@@ -147,12 +148,10 @@ function saveSettings() {
               <p class="text-sm font-semibold text-stone-700">Modo oscuro</p>
               <p class="text-xs text-stone-400 mt-0.5">Cambiar tema del panel</p>
             </div>
-            <div
-              class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
-              :class="ui.isDark ? 'bg-orange-500' : 'bg-stone-300'"
-              @click="ui.toggleDark()"
-            >
-              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200" :class="ui.isDark ? 'translate-x-5' : 'translate-x-0.5'"></div>
+            <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200"
+              :class="ui.isDark ? 'bg-orange-500' : 'bg-stone-300'" @click="ui.toggleDark()">
+              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+                :class="ui.isDark ? 'translate-x-5' : 'translate-x-0.5'"></div>
             </div>
           </div>
         </div>
@@ -166,21 +165,16 @@ function saveSettings() {
           <h3 class="font-bold text-stone-800">Alertas del panel</h3>
         </div>
         <div class="divide-y divide-stone-50">
-          <div
-            v-for="(value, key) in notifSettings"
-            :key="key"
-            class="flex items-center justify-between px-6 py-4"
-          >
+          <div v-for="(value, key) in notifSettings" :key="key" class="flex items-center justify-between px-6 py-4">
             <div>
-              <p class="text-sm font-semibold text-stone-700">{{ notifLabels[key].title }}</p>
-              <p class="text-xs text-stone-400 mt-0.5">{{ notifLabels[key].desc }}</p>
+              <p class="text-sm font-semibold text-stone-700">{{ notifLabels[key]?.title }}</p>
+              <p class="text-xs text-stone-400 mt-0.5">{{ notifLabels[key]?.desc }}</p>
             </div>
-            <div
-              class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200 shrink-0"
+            <div class="relative w-11 h-6 rounded-full cursor-pointer transition-colors duration-200 shrink-0"
               :class="notifSettings[key] ? 'bg-orange-500' : 'bg-stone-300'"
-              @click="notifSettings[key] = !notifSettings[key]"
-            >
-              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200" :class="notifSettings[key] ? 'translate-x-5' : 'translate-x-0.5'"></div>
+              @click="notifSettings[key] = !notifSettings[key]">
+              <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+                :class="notifSettings[key] ? 'translate-x-5' : 'translate-x-0.5'"></div>
             </div>
           </div>
         </div>
@@ -195,8 +189,10 @@ function saveSettings() {
         </div>
         <div class="px-6 py-5 space-y-4">
           <div class="flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-xl">
-              {{ auth.user?.displayName?.charAt(0)?.toUpperCase() ?? auth.user?.email?.charAt(0)?.toUpperCase() ?? 'A' }}
+            <div
+              class="w-16 h-16 rounded-2xl bg-linear-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-xl">
+              {{ auth.user?.displayName?.charAt(0)?.toUpperCase() ?? auth.user?.email?.charAt(0)?.toUpperCase() ?? 'A'
+              }}
             </div>
             <div>
               <p class="font-bold text-stone-800">{{ auth.user?.displayName ?? 'Admin' }}</p>
@@ -205,11 +201,13 @@ function saveSettings() {
           </div>
           <div class="space-y-1.5">
             <label class="text-sm font-semibold text-stone-700">Nombre</label>
-            <input v-model="accountName" type="text" class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
+            <input v-model="accountName" type="text"
+              class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
           </div>
           <div class="space-y-1.5">
             <label class="text-sm font-semibold text-stone-700">Correo electrónico</label>
-            <input :value="auth.user?.email ?? ''" type="email" disabled class="w-full px-4 py-2.5 text-sm border border-stone-100 rounded-xl bg-stone-50 text-stone-400 cursor-not-allowed" />
+            <input :value="auth.user?.email ?? ''" type="email" disabled
+              class="w-full px-4 py-2.5 text-sm border border-stone-100 rounded-xl bg-stone-50 text-stone-400 cursor-not-allowed" />
             <p class="text-xs text-stone-400">El correo se gestiona desde Firebase</p>
           </div>
         </div>
@@ -228,8 +226,7 @@ function saveSettings() {
             </div>
             <button
               class="px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50 rounded-xl transition-colors"
-              @click="auth.logout()"
-            >
+              @click="auth.logout()">
               Cerrar sesión
             </button>
           </div>
@@ -244,8 +241,7 @@ function saveSettings() {
       </Transition>
       <button
         class="px-6 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-all shadow-sm shadow-orange-200 hover:-translate-y-0.5 active:translate-y-0"
-        @click="saveSettings"
-      >
+        @click="saveSettings">
         Guardar cambios
       </button>
     </div>

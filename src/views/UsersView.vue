@@ -4,18 +4,18 @@ import type { User } from '@/types/user.types'
 import type { UserRole } from '@/types/api.types'
 
 const users = ref<User[]>([
-  { id: 1, name: 'Admin Principal',  email: 'admin@cafeteria.com',   role: 'admin',    isActive: true,  createdAt: '2023-08-01' },
-  { id: 2, name: 'Chef Roberto',     email: 'roberto@cafeteria.com', role: 'chef',     isActive: true,  createdAt: '2023-09-15' },
-  { id: 3, name: 'Cajera Laura',     email: 'laura@cafeteria.com',   role: 'cashier',  isActive: true,  createdAt: '2023-10-20' },
-  { id: 4, name: 'Repartidor Pedro', email: 'pedro@cafeteria.com',   role: 'delivery', isActive: true,  createdAt: '2024-01-05' },
-  { id: 5, name: 'Chef Daniela',     email: 'daniela@cafeteria.com', role: 'chef',     isActive: false, createdAt: '2023-11-10' },
+  { id: 1, name: 'Admin Principal', email: 'admin@cafeteria.com', role: 'admin', isActive: true, createdAt: '2023-08-01' },
+  { id: 2, name: 'Chef Roberto', email: 'roberto@cafeteria.com', role: 'chef', isActive: true, createdAt: '2023-09-15' },
+  { id: 3, name: 'Cajera Laura', email: 'laura@cafeteria.com', role: 'cashier', isActive: true, createdAt: '2023-10-20' },
+  { id: 4, name: 'Repartidor Pedro', email: 'pedro@cafeteria.com', role: 'delivery', isActive: true, createdAt: '2024-01-05' },
+  { id: 5, name: 'Chef Daniela', email: 'daniela@cafeteria.com', role: 'chef', isActive: false, createdAt: '2023-11-10' },
 ])
 
 const roleConfig: Record<UserRole, { label: string; classes: string; icon: string }> = {
-  admin:    { label: 'Administrador', classes: 'bg-purple-100 text-purple-700', icon: '👑' },
-  chef:     { label: 'Chef',          classes: 'bg-orange-100 text-orange-700', icon: '👨‍🍳' },
-  cashier:  { label: 'Cajero',        classes: 'bg-blue-100 text-blue-700',     icon: '💳' },
-  delivery: { label: 'Repartidor',    classes: 'bg-green-100 text-green-700',   icon: '🛵' },
+  admin: { label: 'Administrador', classes: 'bg-purple-100 text-purple-700', icon: '👑' },
+  chef: { label: 'Chef', classes: 'bg-orange-100 text-orange-700', icon: '👨‍🍳' },
+  cashier: { label: 'Cajero', classes: 'bg-blue-100 text-blue-700', icon: '💳' },
+  delivery: { label: 'Repartidor', classes: 'bg-green-100 text-green-700', icon: '🛵' },
 }
 
 const searchQuery = ref('')
@@ -27,11 +27,11 @@ const deleteConfirmId = ref<number | null>(null)
 const form = ref({ name: '', email: '', role: 'cashier' as UserRole, isActive: true })
 
 const roleFilters: { label: string; value: UserRole | 'all' }[] = [
-  { label: 'Todos',           value: 'all'      },
-  { label: 'Administradores', value: 'admin'    },
-  { label: 'Chefs',           value: 'chef'     },
-  { label: 'Cajeros',         value: 'cashier'  },
-  { label: 'Repartidores',    value: 'delivery' },
+  { label: 'Todos', value: 'all' },
+  { label: 'Administradores', value: 'admin' },
+  { label: 'Chefs', value: 'chef' },
+  { label: 'Cajeros', value: 'cashier' },
+  { label: 'Repartidores', value: 'delivery' },
 ]
 
 const filteredUsers = computed(() =>
@@ -45,10 +45,10 @@ const filteredUsers = computed(() =>
 )
 
 const countByRole = computed(() => ({
-  all:      users.value.length,
-  admin:    users.value.filter(u => u.role === 'admin').length,
-  chef:     users.value.filter(u => u.role === 'chef').length,
-  cashier:  users.value.filter(u => u.role === 'cashier').length,
+  all: users.value.length,
+  admin: users.value.filter(u => u.role === 'admin').length,
+  chef: users.value.filter(u => u.role === 'chef').length,
+  cashier: users.value.filter(u => u.role === 'cashier').length,
   delivery: users.value.filter(u => u.role === 'delivery').length,
 }))
 
@@ -70,9 +70,19 @@ function closeModal() {
 }
 
 function saveUser() {
-  if (editingUser.value) {
+  if (editingUser.value && editingUser.value.id) {
     const idx = users.value.findIndex(u => u.id === editingUser.value!.id)
-    if (idx !== -1) users.value[idx] = { ...users.value[idx], ...form.value }
+    if (idx !== -1) {
+      const oldUser = users.value[idx]
+      users.value[idx] = {
+        id: editingUser.value.id,
+        name: form.value.name,
+        email: form.value.email,
+        role: form.value.role,
+        isActive: form.value.isActive,
+        createdAt: oldUser?.createdAt || new Date().toISOString(),
+      }
+    }
   } else {
     users.value.push({
       id: Date.now(),
@@ -80,7 +90,7 @@ function saveUser() {
       email: form.value.email,
       role: form.value.role,
       isActive: form.value.isActive,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: new Date().toISOString(),
     })
   }
   closeModal()
@@ -112,37 +122,25 @@ function initials(name: string) {
     <div class="flex flex-col sm:flex-row gap-3">
       <div class="relative flex-1">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">🔍</span>
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Buscar por nombre o correo..."
-          class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
-        />
+        <input v-model="searchQuery" type="text" placeholder="Buscar por nombre o correo..."
+          class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
       </div>
       <button
         class="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors shadow-sm shadow-orange-200"
-        @click="openCreate"
-      >
+        @click="openCreate">
         <span>+</span> Nuevo usuario
       </button>
     </div>
 
     <!-- Filtros por rol -->
     <div class="flex flex-wrap gap-2">
-      <button
-        v-for="f in roleFilters"
-        :key="f.value"
-        class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all"
-        :class="activeRole === f.value
+      <button v-for="f in roleFilters" :key="f.value"
+        class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all" :class="activeRole === f.value
           ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
-          : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'"
-        @click="activeRole = f.value"
-      >
+          : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'" @click="activeRole = f.value">
         {{ f.label }}
-        <span
-          class="text-xs px-1.5 py-0.5 rounded-full font-bold"
-          :class="activeRole === f.value ? 'bg-orange-400 text-white' : 'bg-stone-100 text-stone-500'"
-        >
+        <span class="text-xs px-1.5 py-0.5 rounded-full font-bold"
+          :class="activeRole === f.value ? 'bg-orange-400 text-white' : 'bg-stone-100 text-stone-500'">
           {{ countByRole[f.value] }}
         </span>
       </button>
@@ -155,35 +153,29 @@ function initials(name: string) {
     </div>
 
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div
-        v-for="user in filteredUsers"
-        :key="user.id"
+      <div v-for="user in filteredUsers" :key="user.id"
         class="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden"
-        :class="!user.isActive && 'opacity-60'"
-      >
+        :class="!user.isActive && 'opacity-60'">
         <div class="p-5 space-y-4">
           <!-- Avatar + info -->
           <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-sm shrink-0">
+            <div
+              class="w-12 h-12 rounded-2xl bg-linear-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-black text-sm shrink-0">
               {{ initials(user.name) }}
             </div>
             <div class="flex-1 min-w-0">
               <p class="font-bold text-stone-800 truncate">{{ user.name }}</p>
               <p class="text-xs text-stone-400 truncate">{{ user.email }}</p>
             </div>
-            <span
-              class="text-xs px-1.5 py-0.5 rounded-full font-semibold shrink-0"
-              :class="user.isActive ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-400'"
-            >
+            <span class="text-xs px-1.5 py-0.5 rounded-full font-semibold shrink-0"
+              :class="user.isActive ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-400'">
               {{ user.isActive ? 'Activo' : 'Inactivo' }}
             </span>
           </div>
 
           <!-- Rol -->
-          <span
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-            :class="roleConfig[user.role].classes"
-          >
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
+            :class="roleConfig[user.role].classes">
             {{ roleConfig[user.role].icon }} {{ roleConfig[user.role].label }}
           </span>
 
@@ -191,25 +183,19 @@ function initials(name: string) {
 
           <!-- Acciones -->
           <div class="flex items-center gap-2 pt-1 border-t border-stone-50">
-            <button
-              class="flex-1 py-2 text-xs font-semibold rounded-xl transition-colors"
-              :class="user.isActive
-                ? 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                : 'bg-green-100 text-green-700 hover:bg-green-200'"
-              @click="toggleActive(user)"
-            >
+            <button class="flex-1 py-2 text-xs font-semibold rounded-xl transition-colors" :class="user.isActive
+              ? 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+              : 'bg-green-100 text-green-700 hover:bg-green-200'" @click="toggleActive(user)">
               {{ user.isActive ? 'Desactivar' : 'Activar' }}
             </button>
             <button
               class="flex-1 py-2 text-xs font-semibold bg-orange-100 text-orange-700 hover:bg-orange-200 rounded-xl transition-colors"
-              @click="openEdit(user)"
-            >
+              @click="openEdit(user)">
               ✏ Editar
             </button>
             <button
               class="w-8 h-8 flex items-center justify-center text-red-400 hover:bg-red-50 rounded-xl transition-colors"
-              @click="deleteConfirmId = user.id"
-            >
+              @click="deleteConfirmId = user.id">
               🗑
             </button>
           </div>
@@ -220,83 +206,57 @@ function initials(name: string) {
     <!-- Modal crear/editar -->
     <Teleport to="body">
       <Transition name="fade">
-        <div
-          v-if="showModal"
-          class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-          @click.self="closeModal"
-        >
+        <div v-if="showModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          @click.self="closeModal">
           <Transition name="slide-up">
             <div v-if="showModal" class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
               <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
                 <h3 class="font-bold text-stone-800">{{ editingUser ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
                 <button
                   class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors"
-                  @click="closeModal"
-                >✕</button>
+                  @click="closeModal">✕</button>
               </div>
               <form class="px-6 py-5 space-y-4" @submit.prevent="saveUser">
                 <div class="space-y-1.5">
                   <label class="text-sm font-semibold text-stone-700">Nombre completo</label>
-                  <input
-                    v-model="form.name"
-                    type="text"
-                    required
-                    placeholder="Ej. Chef Roberto"
-                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
-                  />
+                  <input v-model="form.name" type="text" required placeholder="Ej. Chef Roberto"
+                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
                 </div>
                 <div class="space-y-1.5">
                   <label class="text-sm font-semibold text-stone-700">Correo electrónico</label>
-                  <input
-                    v-model="form.email"
-                    type="email"
-                    required
-                    placeholder="usuario@cafeteria.com"
-                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
-                  />
+                  <input v-model="form.email" type="email" required placeholder="usuario@cafeteria.com"
+                    class="w-full px-4 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent" />
                 </div>
                 <div class="space-y-1.5">
                   <label class="text-sm font-semibold text-stone-700">Rol</label>
                   <div class="grid grid-cols-2 gap-2">
-                    <button
-                      v-for="role in (['admin', 'chef', 'cashier', 'delivery'] as UserRole[])"
-                      :key="role"
+                    <button v-for="role in (['admin', 'chef', 'cashier', 'delivery'] as UserRole[])" :key="role"
                       type="button"
                       class="flex items-center gap-2 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all"
                       :class="form.role === role
                         ? 'border-orange-500 bg-orange-50 text-orange-700'
-                        : 'border-stone-200 text-stone-600 hover:border-stone-300'"
-                      @click="form.role = role"
-                    >
+                        : 'border-stone-200 text-stone-600 hover:border-stone-300'" @click="form.role = role">
                       {{ roleConfig[role].icon }} {{ roleConfig[role].label }}
                     </button>
                   </div>
                 </div>
                 <label class="flex items-center gap-3 cursor-pointer">
-                  <div
-                    class="relative w-11 h-6 rounded-full transition-colors duration-200"
-                    :class="form.isActive ? 'bg-orange-500' : 'bg-stone-300'"
-                    @click="form.isActive = !form.isActive"
-                  >
-                    <div
-                      class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
-                      :class="form.isActive ? 'translate-x-5' : 'translate-x-0.5'"
-                    ></div>
+                  <div class="relative w-11 h-6 rounded-full transition-colors duration-200"
+                    :class="form.isActive ? 'bg-orange-500' : 'bg-stone-300'" @click="form.isActive = !form.isActive">
+                    <div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+                      :class="form.isActive ? 'translate-x-5' : 'translate-x-0.5'"></div>
                   </div>
                   <span class="text-sm font-medium text-stone-700">
                     {{ form.isActive ? 'Usuario activo' : 'Usuario inactivo' }}
                   </span>
                 </label>
                 <div class="flex gap-3 pt-2">
-                  <button
-                    type="button"
+                  <button type="button"
                     class="flex-1 py-3 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
-                    @click="closeModal"
-                  >Cancelar</button>
-                  <button
-                    type="submit"
-                    class="flex-1 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors"
-                  >{{ editingUser ? 'Guardar cambios' : 'Crear usuario' }}</button>
+                    @click="closeModal">Cancelar</button>
+                  <button type="submit"
+                    class="flex-1 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors">{{
+                      editingUser ? 'Guardar cambios' : 'Crear usuario' }}</button>
                 </div>
               </form>
             </div>
@@ -308,13 +268,11 @@ function initials(name: string) {
     <!-- Modal confirmar eliminar -->
     <Teleport to="body">
       <Transition name="fade">
-        <div
-          v-if="deleteConfirmId !== null"
-          class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-          @click.self="deleteConfirmId = null"
-        >
+        <div v-if="deleteConfirmId !== null" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          @click.self="deleteConfirmId = null">
           <Transition name="slide-up">
-            <div v-if="deleteConfirmId !== null" class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center space-y-4">
+            <div v-if="deleteConfirmId !== null"
+              class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center space-y-4">
               <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-2xl mx-auto">🗑</div>
               <div>
                 <h3 class="font-bold text-stone-800">¿Eliminar usuario?</h3>
@@ -323,12 +281,10 @@ function initials(name: string) {
               <div class="flex gap-3">
                 <button
                   class="flex-1 py-2.5 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
-                  @click="deleteConfirmId = null"
-                >Cancelar</button>
+                  @click="deleteConfirmId = null">Cancelar</button>
                 <button
                   class="flex-1 py-2.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors"
-                  @click="deleteUser"
-                >Sí, eliminar</button>
+                  @click="deleteUser">Sí, eliminar</button>
               </div>
             </div>
           </Transition>
