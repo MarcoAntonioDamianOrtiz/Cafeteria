@@ -1,17 +1,37 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import api from '@/services/api'
 import type { OrderStatus } from '@/types/api.types'
 
-const orders = ref([
-  { id: 1, orderNumber: '#0041', status: 'pending' as OrderStatus, customerName: 'María López', customerPhone: '555-1234', isDelivery: true, deliveryAddress: 'Av. Reforma 123', total: 87.00, notes: 'Sin azúcar por favor', createdAt: '2024-01-15T14:32:00', updatedAt: '2024-01-15T14:32:00', items: [{ id: 1, quantity: 2, unitPrice: 32.00, subtotal: 64.00, notes: '', product: { id: 1, name: 'Caramel Macchiato', description: '', price: 32.00, imageUrl: null, isAvailable: true, stock: 10, createdAt: '', updatedAt: '', category: { id: 1, name: 'Bebidas', slug: 'bebidas', isActive: true } } }, { id: 2, quantity: 1, unitPrice: 23.00, subtotal: 23.00, notes: '', product: { id: 2, name: 'Croissant de Almendra', description: '', price: 23.00, imageUrl: null, isAvailable: true, stock: 5, createdAt: '', updatedAt: '', category: { id: 2, name: 'Comida', slug: 'comida', isActive: true } } }] },
-  { id: 2, orderNumber: '#0040', status: 'preparing' as OrderStatus, customerName: 'Carlos Ruiz', customerPhone: '555-5678', isDelivery: false, deliveryAddress: null, total: 32.00, notes: '', createdAt: '2024-01-15T14:25:00', updatedAt: '2024-01-15T14:27:00', items: [{ id: 3, quantity: 1, unitPrice: 32.00, subtotal: 32.00, notes: 'Extra shot', product: { id: 1, name: 'Caramel Macchiato', description: '', price: 32.00, imageUrl: null, isAvailable: true, stock: 10, createdAt: '', updatedAt: '', category: { id: 1, name: 'Bebidas', slug: 'bebidas', isActive: true } } }] },
-  { id: 3, orderNumber: '#0039', status: 'ready' as OrderStatus, customerName: 'Ana Martínez', customerPhone: '555-9012', isDelivery: false, deliveryAddress: null, total: 54.50, notes: '', createdAt: '2024-01-15T14:18:00', updatedAt: '2024-01-15T14:28:00', items: [{ id: 4, quantity: 2, unitPrice: 27.25, subtotal: 54.50, notes: '', product: { id: 3, name: 'Latte Cremoso', description: '', price: 27.25, imageUrl: null, isAvailable: true, stock: 8, createdAt: '', updatedAt: '', category: { id: 1, name: 'Bebidas', slug: 'bebidas', isActive: true } } }] },
-  { id: 4, orderNumber: '#0038', status: 'delivered' as OrderStatus, customerName: 'Luis González', customerPhone: '555-3456', isDelivery: true, deliveryAddress: 'Calle Juárez 456', total: 112.00, notes: 'Tocar el timbre', createdAt: '2024-01-15T14:05:00', updatedAt: '2024-01-15T14:35:00', items: [{ id: 5, quantity: 4, unitPrice: 28.00, subtotal: 112.00, notes: '', product: { id: 4, name: 'Espresso Clásico', description: '', price: 28.00, imageUrl: null, isAvailable: true, stock: 15, createdAt: '', updatedAt: '', category: { id: 1, name: 'Bebidas', slug: 'bebidas', isActive: true } } }] },
-  { id: 5, orderNumber: '#0037', status: 'cancelled' as OrderStatus, customerName: 'Sofia Herrera', customerPhone: '555-7890', isDelivery: false, deliveryAddress: null, total: 45.00, notes: '', createdAt: '2024-01-15T13:55:00', updatedAt: '2024-01-15T14:00:00', items: [{ id: 6, quantity: 2, unitPrice: 22.50, subtotal: 45.00, notes: '', product: { id: 5, name: 'Frappé Moka', description: '', price: 22.50, imageUrl: null, isAvailable: true, stock: 6, createdAt: '', updatedAt: '', category: { id: 1, name: 'Bebidas', slug: 'bebidas', isActive: true } } }] },
-])
+interface OrderItem {
+  id: number
+  quantity: number
+  unitPrice: number
+  subtotal: number
+  notes: string
+  product: { id: number; name: string }
+}
 
+interface Order {
+  id: number
+  orderNumber: string
+  status: OrderStatus
+  customerName: string
+  customerPhone: string
+  isDelivery: boolean
+  deliveryAddress: string | null
+  total: number
+  notes: string
+  createdAt: string
+  updatedAt: string
+  items: OrderItem[]
+}
+
+const orders = ref<Order[]>([])
+const isLoading = ref(true)
 const activeFilter = ref<OrderStatus | 'all'>('all')
 const searchQuery = ref('')
+const selectedOrder = ref<Order | null>(null)
 
 const filters: { label: string; value: OrderStatus | 'all' }[] = [
   { label: 'Todos',      value: 'all'       },
@@ -54,27 +74,49 @@ const countByStatus = computed(() => ({
   cancelled: orders.value.filter(o => o.status === 'cancelled').length,
 }))
 
-const selectedOrder = ref<typeof orders.value[0] | null>(null)
+async function fetchOrders() {
+  isLoading.value = true
+  try {
+    // TODO: reemplazar con el endpoint real
+    // const { data } = await api.get('/pedidos/')
+    // orders.value = data.results ?? data
+  } catch (err) {
+    console.error('Error al cargar pedidos:', err)
+  } finally {
+    isLoading.value = false
+  }
+}
 
-function openOrder(order: typeof orders.value[0]) { selectedOrder.value = order }
-function closeModal() { selectedOrder.value = null }
-
-function advanceStatus(id: number) {
+async function advanceStatus(id: number) {
   const order = orders.value.find(o => o.id === id)
   if (!order) return
   const next = nextStatus[order.status]
-  if (next) {
+  if (!next) return
+  try {
+    // TODO: reemplazar con el endpoint real
+    // await api.patch(`/pedidos/${id}/`, { status: next })
     order.status = next
     order.updatedAt = new Date().toISOString()
+    if (selectedOrder.value?.id === id) selectedOrder.value = { ...order }
+  } catch (err) {
+    console.error('Error al actualizar estado:', err)
   }
-  if (selectedOrder.value?.id === id) selectedOrder.value = { ...order }
 }
 
-function cancelOrder(id: number) {
-  const order = orders.value.find(o => o.id === id)
-  if (order) order.status = 'cancelled'
-  closeModal()
+async function cancelOrder(id: number) {
+  try {
+    // TODO: reemplazar con el endpoint real
+    // await api.patch(`/pedidos/${id}/`, { status: 'cancelled' })
+    const order = orders.value.find(o => o.id === id)
+    if (order) order.status = 'cancelled'
+    closeModal()
+  } catch (err) {
+    console.error('Error al cancelar pedido:', err)
+  }
 }
+
+function openOrder(order: Order) { selectedOrder.value = order }
+function closeModal() { selectedOrder.value = null }
 
 function formatTime(dateStr: string) {
   return new Date(dateStr).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
@@ -83,6 +125,10 @@ function formatTime(dateStr: string) {
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
 }
+
+onMounted(() => {
+  fetchOrders()
+})
 </script>
 
 <template>
@@ -93,7 +139,7 @@ function formatDate(dateStr: string) {
         <span class="search-icon">🔍</span>
         <input v-model="searchQuery" type="text" placeholder="Buscar por cliente o número de pedido..." class="search-input" />
       </div>
-      <button class="btn btn--secondary">⇅ Ordenar</button>
+      <button class="btn btn--secondary" @click="fetchOrders">↺ Actualizar</button>
     </div>
 
     <div class="flex flex-wrap gap-2">
@@ -111,12 +157,33 @@ function formatDate(dateStr: string) {
       </button>
     </div>
 
-    <div v-if="filteredOrders.length === 0" class="empty-state">
-      <p class="empty-state__icon">🔍</p>
-      <p class="empty-state__title">No hay pedidos que coincidan</p>
-      <p class="empty-state__sub">Intenta cambiar los filtros</p>
+    <!-- Cargando -->
+    <div v-if="isLoading" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div v-for="i in 6" :key="i" class="card p-5 animate-pulse space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-stone-100"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 bg-stone-100 rounded-full w-2/3"></div>
+            <div class="h-3 bg-stone-100 rounded-full w-1/3"></div>
+          </div>
+        </div>
+        <div class="h-3 bg-stone-100 rounded-full"></div>
+        <div class="h-3 bg-stone-100 rounded-full w-3/4"></div>
+      </div>
     </div>
 
+    <!-- Sin pedidos -->
+    <div v-else-if="filteredOrders.length === 0" class="empty-state">
+      <p class="empty-state__icon">🛍️</p>
+      <p class="empty-state__title">
+        {{ orders.length === 0 ? 'No hay pedidos' : 'No hay pedidos que coincidan' }}
+      </p>
+      <p class="empty-state__sub">
+        {{ orders.length === 0 ? 'Los pedidos aparecerán aquí cuando lleguen' : 'Intenta cambiar los filtros' }}
+      </p>
+    </div>
+
+    <!-- Tarjetas de pedidos -->
     <div v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
       <div
         v-for="order in filteredOrders"
@@ -165,6 +232,7 @@ function formatDate(dateStr: string) {
       </div>
     </div>
 
+    <!-- Modal detalle -->
     <Teleport to="body">
       <Transition name="fade">
         <div v-if="selectedOrder" class="modal-backdrop" @click.self="closeModal">

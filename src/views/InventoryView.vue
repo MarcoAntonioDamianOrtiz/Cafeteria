@@ -1,39 +1,29 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import api from '@/services/api'
 
 interface InventoryItem {
   id: number; name: string; category: string
   stock: number; minStock: number; unit: string; lastUpdated?: string
 }
 
-const items = ref<InventoryItem[]>([
-  { id: 1,  name: 'Granos de café',    category: 'Café',      stock: 12, minStock: 5,  unit: 'kg',      lastUpdated: '2024-01-15' },
-  { id: 2,  name: 'Leche entera',      category: 'Lácteos',   stock: 8,  minStock: 10, unit: 'L',       lastUpdated: '2024-01-15' },
-  { id: 3,  name: 'Leche de almendra', category: 'Lácteos',   stock: 3,  minStock: 5,  unit: 'L',       lastUpdated: '2024-01-14' },
-  { id: 4,  name: 'Jarabe de caramelo',category: 'Jarabes',   stock: 6,  minStock: 3,  unit: 'botellas',lastUpdated: '2024-01-15' },
-  { id: 5,  name: 'Jarabe de vainilla',category: 'Jarabes',   stock: 2,  minStock: 3,  unit: 'botellas',lastUpdated: '2024-01-13' },
-  { id: 6,  name: 'Crema para batir',  category: 'Lácteos',   stock: 15, minStock: 8,  unit: 'L',       lastUpdated: '2024-01-15' },
-  { id: 7,  name: 'Harina',            category: 'Panadería', stock: 20, minStock: 10, unit: 'kg',      lastUpdated: '2024-01-12' },
-  { id: 8,  name: 'Mantequilla',       category: 'Panadería', stock: 4,  minStock: 5,  unit: 'kg',      lastUpdated: '2024-01-14' },
-  { id: 9,  name: 'Chocolate en polvo',category: 'Café',      stock: 7,  minStock: 4,  unit: 'kg',      lastUpdated: '2024-01-15' },
-  { id: 10, name: 'Vasos desechables', category: 'Insumos',   stock: 200,minStock: 100,unit: 'pzas',    lastUpdated: '2024-01-10' },
-])
-
-const searchQuery    = ref('')
+const items = ref<InventoryItem[]>([])
+const isLoading = ref(true)
+const searchQuery = ref('')
 const activeCategory = ref('Todos')
-const showModal      = ref(false)
-const editingItem    = ref<InventoryItem | null>(null)
-const form           = ref({ name: '', category: '', stock: 0, minStock: 0, unit: '' })
+const showModal = ref(false)
+const editingItem = ref<InventoryItem | null>(null)
+const form = ref({ name: '', category: '', stock: 0, minStock: 0, unit: '' })
 
-const categories = ['Todos', 'Café', 'Lácteos', 'Jarabes', 'Panadería', 'Insumos']
-const categoryEmoji: Record<string, string> = {
-  'Café':'☕','Lácteos':'🥛','Jarabes':'🍯','Panadería':'🥐','Insumos':'📦',
-}
+const categories = computed(() => {
+  const cats = [...new Set(items.value.map(i => i.category))]
+  return ['Todos', ...cats]
+})
 
 function stockStatus(item: InventoryItem) {
-  if (item.stock === 0)              return { label: 'Agotado',    badge: 'badge--cancelled', bar: 'progress-bar--red',   width: '0%' }
-  if (item.stock < item.minStock)    return { label: 'Stock bajo', badge: 'badge--pending',   bar: 'progress-bar--amber', width: Math.round(item.stock / item.minStock * 100) + '%' }
-  return                                    { label: 'OK',         badge: 'badge--ready',     bar: 'progress-bar--green', width: '100%' }
+  if (item.stock === 0)           return { label: 'Agotado',    badge: 'badge--cancelled', bar: 'progress-bar--red',   width: '0%' }
+  if (item.stock < item.minStock) return { label: 'Stock bajo', badge: 'badge--pending',   bar: 'progress-bar--amber', width: Math.round(item.stock / item.minStock * 100) + '%' }
+  return                                 { label: 'OK',         badge: 'badge--ready',     bar: 'progress-bar--green', width: '100%' }
 }
 
 const filteredItems = computed(() =>
@@ -46,6 +36,32 @@ const filteredItems = computed(() =>
 
 const lowStockCount = computed(() => items.value.filter(i => i.stock < i.minStock).length)
 
+async function fetchInventory() {
+  isLoading.value = true
+  try {
+    // TODO: reemplazar con el endpoint real
+    // const { data } = await api.get('/inventario/')
+    // items.value = data.results ?? data
+  } catch (err) {
+    console.error('Error al cargar inventario:', err)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function adjustStock(id: number, delta: number) {
+  const item = items.value.find(i => i.id === id)
+  if (!item) return
+  const newStock = Math.max(0, item.stock + delta)
+  try {
+    // TODO: reemplazar con el endpoint real
+    // await api.patch(`/inventario/${id}/`, { stock: newStock })
+    item.stock = newStock
+  } catch (err) {
+    console.error('Error al ajustar stock:', err)
+  }
+}
+
 function openEdit(item: InventoryItem) {
   editingItem.value = item
   form.value = { name: item.name, category: item.category, stock: item.stock, minStock: item.minStock, unit: item.unit }
@@ -54,35 +70,43 @@ function openEdit(item: InventoryItem) {
 
 function openCreate() {
   editingItem.value = null
-  form.value = { name: '', category: 'Café', stock: 0, minStock: 0, unit: '' }
+  form.value = { name: '', category: '', stock: 0, minStock: 0, unit: '' }
   showModal.value = true
 }
 
 function closeModal() { showModal.value = false; editingItem.value = null }
 
-function saveItem() {
-  if (editingItem.value) {
-    const idx = items.value.findIndex(i => i.id === editingItem.value!.id)
-    if (idx !== -1) items.value[idx] = { ...items.value[idx], ...form.value, lastUpdated: new Date().toISOString().split('T')[0] }
-  } else {
-    items.value.push({ id: Date.now(), ...form.value, lastUpdated: new Date().toISOString().split('T')[0] })
+async function saveItem() {
+  try {
+    if (editingItem.value) {
+      // TODO: reemplazar con el endpoint real
+      // await api.patch(`/inventario/${editingItem.value.id}/`, form.value)
+      const idx = items.value.findIndex(i => i.id === editingItem.value!.id)
+      if (idx !== -1) items.value[idx] = { ...items.value[idx], ...form.value, lastUpdated: new Date().toISOString().split('T')[0] }
+    } else {
+      // TODO: reemplazar con el endpoint real
+      // const { data } = await api.post('/inventario/', form.value)
+      // items.value.push(data)
+      items.value.push({ id: Date.now(), ...form.value, lastUpdated: new Date().toISOString().split('T')[0] })
+    }
+    closeModal()
+  } catch (err) {
+    console.error('Error al guardar:', err)
   }
-  closeModal()
 }
 
-function adjustStock(id: number, delta: number) {
-  const item = items.value.find(i => i.id === id)
-  if (item) item.stock = Math.max(0, item.stock + delta)
-}
+onMounted(() => {
+  fetchInventory()
+})
 </script>
 
 <template>
   <div class="space-y-5">
 
-    <div v-if="lowStockCount > 0" class="alert alert--warning">
+    <div v-if="lowStockCount > 0 && !isLoading" class="alert alert--warning">
       <span class="text-2xl">⚠️</span>
       <div>
-        <p class="alert__title">{{ lowStockCount }} producto{{ lowStockCount > 1 ? 's' : '' }} con stock bajo</p>
+        <p class="alert__title">{{ lowStockCount }} ingrediente{{ lowStockCount > 1 ? 's' : '' }} con stock bajo</p>
         <p class="alert__sub">Revisa los artículos marcados en amarillo</p>
       </div>
     </div>
@@ -103,12 +127,31 @@ function adjustStock(id: number, delta: number) {
         :class="activeCategory === cat ? 'filter-btn--active' : 'filter-btn--inactive'"
         @click="activeCategory = cat"
       >
-        <span v-if="cat !== 'Todos'">{{ categoryEmoji[cat] }}</span>
         {{ cat }}
       </button>
     </div>
 
-    <div class="card overflow-hidden">
+    <!-- Cargando -->
+    <div v-if="isLoading" class="card p-6 animate-pulse space-y-4">
+      <div v-for="i in 5" :key="i" class="flex items-center gap-4">
+        <div class="w-10 h-10 rounded-xl bg-stone-100"></div>
+        <div class="flex-1 space-y-2">
+          <div class="h-4 bg-stone-100 rounded-full w-1/3"></div>
+          <div class="h-3 bg-stone-100 rounded-full w-1/4"></div>
+        </div>
+        <div class="h-4 bg-stone-100 rounded-full w-20"></div>
+      </div>
+    </div>
+
+    <!-- Sin datos -->
+    <div v-else-if="items.length === 0" class="empty-state">
+      <p class="empty-state__icon">📦</p>
+      <p class="empty-state__title">No hay ingredientes registrados</p>
+      <p class="empty-state__sub">Agrega tu primer ingrediente con el botón de arriba</p>
+    </div>
+
+    <!-- Tabla -->
+    <div v-else class="card overflow-hidden">
       <div class="table-wrapper">
         <table class="table">
           <thead>
@@ -129,12 +172,9 @@ function adjustStock(id: number, delta: number) {
               :class="item.stock < item.minStock ? 'bg-amber-50/30' : ''"
             >
               <td class="table__td">
-                <div class="flex items-center gap-3">
-                  <span class="text-xl">{{ categoryEmoji[item.category] ?? '📦' }}</span>
-                  <div>
-                    <p class="text-sm font-semibold text-stone-800">{{ item.name }}</p>
-                    <p class="text-xs text-stone-400">Mín: {{ item.minStock }} {{ item.unit }}</p>
-                  </div>
+                <div>
+                  <p class="text-sm font-semibold text-stone-800">{{ item.name }}</p>
+                  <p class="text-xs text-stone-400">Mín: {{ item.minStock }} {{ item.unit }}</p>
                 </div>
               </td>
               <td class="table__td hidden sm:table-cell">
@@ -169,6 +209,7 @@ function adjustStock(id: number, delta: number) {
       </div>
     </div>
 
+    <!-- Modal -->
     <Teleport to="body">
       <Transition name="fade">
         <div v-if="showModal" class="modal-backdrop" @click.self="closeModal">
@@ -186,9 +227,7 @@ function adjustStock(id: number, delta: number) {
                 <div class="grid grid-cols-2 gap-4">
                   <div class="space-y-1.5">
                     <label class="form-label">Categoría</label>
-                    <select v-model="form.category" class="form-select">
-                      <option v-for="cat in categories.filter(c => c !== 'Todos')" :key="cat" :value="cat">{{ cat }}</option>
-                    </select>
+                    <input v-model="form.category" type="text" required placeholder="Ej. Lácteos" class="form-input" />
                   </div>
                   <div class="space-y-1.5">
                     <label class="form-label">Unidad</label>
