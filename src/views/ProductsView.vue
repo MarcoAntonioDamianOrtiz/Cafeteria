@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '@/services/api'
+import { productsService } from '@/services/products.service'
 
 const router = useRouter()
 
@@ -18,6 +18,7 @@ interface Product {
 
 const products = ref<Product[]>([])
 const isLoading = ref(true)
+const errorMsg = ref<string | null>(null)
 const searchQuery = ref('')
 const showOnlyAvailable = ref(false)
 const deleteConfirmId = ref<number | null>(null)
@@ -40,15 +41,15 @@ const availableCount = computed(() => filteredProducts.value.filter(p => p.isAva
 
 async function fetchProducts() {
   isLoading.value = true
+  errorMsg.value = null
   try {
-    // TODO: reemplazar con el endpoint real
-    // const { data } = await api.get('/productos/')
-    // products.value = data.results ?? data
-    // Extraer categorías únicas
-    // const cats = [...new Set(products.value.map(p => p.category.name))]
-    // categories.value = ['Todos', ...cats]
-  } catch (err) {
+    const data = await productsService.getAll()
+    products.value = data.results ?? []
+    const cats = [...new Set(products.value.map(p => p.category.name))]
+    categories.value = ['Todos', ...cats]
+  } catch (err: unknown) {
     console.error('Error al cargar productos:', err)
+    errorMsg.value = 'No se pudo cargar la lista de productos. Verifica la conexión con el servidor.'
   } finally {
     isLoading.value = false
   }
@@ -56,9 +57,9 @@ async function fetchProducts() {
 
 async function toggleAvailability(product: Product) {
   try {
-    // TODO: reemplazar con el endpoint real
-    // await api.patch(`/productos/${product.id}/`, { isAvailable: !product.isAvailable })
-    product.isAvailable = !product.isAvailable
+    const updated = await productsService.toggleAvailability(product.id, !product.isAvailable)
+    const idx = products.value.findIndex(p => p.id === product.id)
+    if (idx !== -1) products.value[idx] = updated
   } catch (err) {
     console.error('Error al actualizar disponibilidad:', err)
   }
@@ -67,8 +68,7 @@ async function toggleAvailability(product: Product) {
 async function deleteProduct() {
   if (deleteConfirmId.value === null) return
   try {
-    // TODO: reemplazar con el endpoint real
-    // await api.delete(`/productos/${deleteConfirmId.value}/`)
+    await productsService.delete(deleteConfirmId.value)
     products.value = products.value.filter(p => p.id !== deleteConfirmId.value)
     deleteConfirmId.value = null
   } catch (err) {
@@ -113,6 +113,18 @@ onMounted(() => {
       </button>
     </div>
 
+    <!-- Error -->
+    <div v-if="errorMsg" class="flex items-center gap-3 px-5 py-4 bg-red-50 border border-red-200 rounded-2xl">
+      <span class="text-red-500 text-xl">⚠️</span>
+      <div>
+        <p class="text-sm font-semibold text-red-700">Error al cargar</p>
+        <p class="text-xs text-red-500">{{ errorMsg }}</p>
+      </div>
+      <button class="ml-auto text-sm font-medium text-red-600 hover:text-red-800 transition-colors" @click="fetchProducts">
+        Reintentar
+      </button>
+    </div>
+
     <!-- Cargando -->
     <div v-if="isLoading" class="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden animate-pulse">
       <div class="p-6 space-y-4">
@@ -127,7 +139,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <template v-else>
+    <template v-else-if="!errorMsg">
       <!-- CONTADORES -->
       <div class="flex items-center gap-2 text-sm text-stone-500">
         <span class="font-semibold text-stone-800">{{ totalCount }}</span> productos encontrados ·

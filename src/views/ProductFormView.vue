@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { productsService } from '@/services/products.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -8,6 +9,7 @@ const router = useRouter()
 const isEditing = computed(() => !!route.params.id)
 const isLoading = ref(false)
 const isSaving = ref(false)
+const saveError = ref<string | null>(null)
 
 // Preview de la imagen
 const imagePreview = ref<string | null>(null)
@@ -32,22 +34,29 @@ const categories = [
 
 const errors = ref<Record<string, string>>({})
 
-// Si estamos editando cargamos los datos del producto
 onMounted(async () => {
   if (isEditing.value) {
     isLoading.value = true
-    // Mock — reemplazar con productsService.getById(Number(route.params.id))
-    await new Promise(r => setTimeout(r, 400))
-    form.value = {
-      name:            'Caramel Macchiato',
-      description:     'Espresso con leche vaporizada y caramelo artesanal',
-      price:           32.00,
-      category:        'Bebidas Calientes',
-      stock:           10,
-      isAvailable:     true,
-      preparationTime: 8,
+    try {
+      const product = await productsService.getById(Number(route.params.id))
+      form.value = {
+        name:            product.name,
+        description:     product.description,
+        price:           product.price,
+        category:        product.category.name,
+        stock:           product.stock,
+        isAvailable:     product.isAvailable,
+        preparationTime: 5,
+      }
+      if (product.imageUrl) {
+        imagePreview.value = product.imageUrl
+      }
+    } catch (err) {
+      console.error('Error al cargar producto:', err)
+      saveError.value = 'No se pudo cargar el producto. Intenta de nuevo.'
+    } finally {
+      isLoading.value = false
     }
-    isLoading.value = false
   }
 })
 
@@ -93,13 +102,43 @@ function validate() {
 async function save() {
   if (!validate()) return
   isSaving.value = true
+  saveError.value = null
   try {
-    // Mock — reemplazar con productsService.create() o productsService.update()
-    await new Promise(r => setTimeout(r, 800))
+    // Buscamos el categoryId — el backend requiere un número
+    // Por ahora mandamos 1 como placeholder hasta que el backend exponga /api/categories/
+    const categoryId = 1
+
+    const payload = {
+      name:        form.value.name,
+      description: form.value.description,
+      price:       form.value.price,
+      categoryId,
+      isAvailable: form.value.isAvailable,
+      stock:       form.value.stock,
+      ...(imageFile.value ? { image: imageFile.value } : {}),
+    }
+
+    if (isEditing.value) {
+      await productsService.update(Number(route.params.id), payload)
+    } else {
+      await productsService.create(payload)
+    }
+
     router.push('/products')
+  } catch (err: unknown) {
+    console.error('Error al guardar producto:', err)
+    saveError.value = 'No se pudo guardar el producto. Verifica los datos e intenta de nuevo.'
   } finally {
     isSaving.value = false
   }
+}
+
+function resetForm() {
+  form.value = { name: '', description: '', price: 0, category: 'Bebidas Calientes', stock: 0, isAvailable: true, preparationTime: 5 }
+  imagePreview.value = null
+  imageFile.value = null
+  errors.value = {}
+  saveError.value = null
 }
 </script>
 
@@ -118,6 +157,13 @@ async function save() {
       <h2 class="text-lg font-black text-stone-800">
         {{ isEditing ? 'Editar producto' : 'Nuevo producto' }}
       </h2>
+    </div>
+
+    <!-- Error global -->
+    <div v-if="saveError" class="flex items-center gap-3 px-5 py-4 bg-red-50 border border-red-200 rounded-2xl">
+      <span class="text-red-500 text-xl">⚠️</span>
+      <p class="text-sm text-red-600 font-medium">{{ saveError }}</p>
+      <button class="ml-auto text-stone-400 hover:text-stone-600" @click="saveError = null">✕</button>
     </div>
 
     <!-- Skeleton de carga -->
@@ -188,7 +234,6 @@ async function save() {
 
               <p v-if="errors.image" class="text-xs text-red-500 mt-2">{{ errors.image }}</p>
 
-              <!-- Botón seleccionar si ya hay preview -->
               <button
                 v-if="imagePreview"
                 class="w-full mt-3 py-2 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
@@ -380,7 +425,7 @@ async function save() {
             v-if="!isEditing"
             type="button"
             class="px-5 py-2.5 text-sm font-semibold text-orange-600 border border-orange-200 hover:bg-orange-50 rounded-xl transition-colors"
-            @click="form = { name: '', description: '', price: 0, category: 'Bebidas Calientes', stock: 0, isAvailable: true, preparationTime: 5 }; imagePreview = null"
+            @click="resetForm"
           >
             Limpiar
           </button>

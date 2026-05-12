@@ -29,7 +29,7 @@ export const productsService = {
     Object.entries(formData).forEach(([key, val]) => {
       if (val !== undefined) form.append(key, val as string | Blob)
     })
-    const { data } = await api.patch<Product>(`/products/${id}/`, form, {
+    const { data } = await api.put<Product>(`/products/${id}/`, form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     return data
@@ -40,7 +40,7 @@ export const productsService = {
   },
 
   async toggleAvailability(id: number, isAvailable: boolean) {
-    const { data } = await api.patch<Product>(`/products/${id}/`, { isAvailable })
+    const { data } = await api.put<Product>(`/products/${id}/`, { isAvailable })
     return data
   },
 }

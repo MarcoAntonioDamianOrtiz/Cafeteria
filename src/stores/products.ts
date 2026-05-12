@@ -3,7 +3,6 @@ import { defineStore } from 'pinia'
 import { productsService } from '@/services/products.service'
 import type { Product } from '@/types/product.types'
 
-// Tipos para el store
 export type ProductPrice = number | { ch?: number; gr?: number } | { single?: number }
 export type { Product }
 
@@ -12,7 +11,6 @@ export const useProductsStore = defineStore('products', () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  // Categorías disponibles (hardcodeadas para este ejemplo)
   const availableCategories = computed(() => [
     'Café Caliente',
     'Sin Café Caliente',
@@ -28,7 +26,6 @@ export const useProductsStore = defineStore('products', () => {
     'Bocadillos y Postres',
   ])
 
-  // Cargar todos los productos
   async function fetchProducts() {
     isLoading.value = true
     error.value = null
@@ -42,7 +39,6 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  // Agregar producto
   async function addProduct(data: {
     name: string
     description: string
@@ -52,9 +48,15 @@ export const useProductsStore = defineStore('products', () => {
     stock: number
     badge?: string
   }) {
+    error.value = null
     try {
+      // categoryId = 1 como placeholder hasta que el backend exponga /api/categories/
       const categoryId = 1
-      const priceValue = typeof data.price === 'number' ? data.price : (data.price as any).ch || (data.price as any).single || 0
+      const priceValue = typeof data.price === 'number'
+        ? data.price
+        : (data.price as { ch?: number; single?: number }).ch
+          ?? (data.price as { single?: number }).single
+          ?? 0
       const newProduct = await productsService.create({
         name: data.name,
         description: data.description,
@@ -70,7 +72,6 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  // Actualizar producto
   async function updateProduct(
     id: number,
     data: {
@@ -83,9 +84,14 @@ export const useProductsStore = defineStore('products', () => {
       badge?: string
     },
   ) {
+    error.value = null
     try {
       const categoryId = 1
-      const priceValue = typeof data.price === 'number' ? data.price : (data.price as any).ch || (data.price as any).single || 0
+      const priceValue = typeof data.price === 'number'
+        ? data.price
+        : (data.price as { ch?: number; single?: number }).ch
+          ?? (data.price as { single?: number }).single
+          ?? 0
       const updated = await productsService.update(id, {
         name: data.name,
         description: data.description,
@@ -102,8 +108,8 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  // Eliminar producto
   async function deleteProduct(id: number) {
+    error.value = null
     try {
       await productsService.delete(id)
       products.value = products.value.filter((p) => p.id !== id)
@@ -113,10 +119,10 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  // Alternar disponibilidad
   async function toggleAvailability(id: number) {
     const product = products.value.find((p) => p.id === id)
     if (!product) return
+    error.value = null
     try {
       const updated = await productsService.toggleAvailability(id, !product.isAvailable)
       const idx = products.value.findIndex((p) => p.id === id)
