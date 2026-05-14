@@ -1,26 +1,30 @@
 import { useRoute } from 'vue-router'
 import api from '../services/api'
-
-// Carga dinámica de SheetJS desde CDN
-async function loadXLSX() {
-  return new Promise<typeof import('xlsx')>((resolve, reject) => {
-    if ((window as unknown as Record<string, unknown>)['XLSX']) {
-      resolve((window as unknown as Record<string, typeof import('xlsx')>)['XLSX'])
-      return
-    }
-    const script = document.createElement('script')
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
-    script.onload = () => resolve((window as unknown as Record<string, typeof import('xlsx')>)['XLSX'])
-    script.onerror = reject
-    document.head.appendChild(script)
-  })
-}
+import ExcelJS from 'exceljs'
+import { saveAs } from 'file-saver'
 
 // Mapa ruta → endpoint real + nombre de archivo
-const EXPORT_CONFIG: Record<string, { endpoint: string; filename: string; sheetName: string }> = {
-  '/orders':   { endpoint: '/orders/',   filename: 'pedidos',    sheetName: 'Pedidos'    },
-  '/products': { endpoint: '/products/', filename: 'productos',  sheetName: 'Productos'  },
-  '/users':    { endpoint: '/users/',    filename: 'usuarios',   sheetName: 'Usuarios'   },
+const EXPORT_CONFIG: Record<
+  string,
+  { endpoint: string; filename: string; sheetName: string }
+> = {
+  '/orders': {
+    endpoint: '/orders/',
+    filename: 'pedidos',
+    sheetName: 'Pedidos',
+  },
+
+  '/products': {
+    endpoint: '/products/',
+    filename: 'productos',
+    sheetName: 'Productos',
+  },
+
+  '/users': {
+    endpoint: '/users/',
+    filename: 'usuarios',
+    sheetName: 'Usuarios',
+  },
 }
 
 export function useExport() {
@@ -37,6 +41,7 @@ export function useExport() {
     try {
       // Obtener datos del endpoint real
       const { data } = await api.get(config.endpoint)
+
       const rows: Record<string, unknown>[] = Array.isArray(data)
         ? data
         : (data as any).results ?? []
@@ -46,25 +51,54 @@ export function useExport() {
         return
       }
 
-      const XLSX = await loadXLSX()
-      const wb = XLSX.utils.book_new()
-      const ws = XLSX.utils.json_to_sheet(rows)
+      // Crear workbook
+      const workbook = new ExcelJS.Workbook()
 
-      // Auto-ancho de columnas
-      const cols = Object.keys(rows[0] ?? {}).map(key => ({
-        wch: Math.max(
+      const worksheet = workbook.addWorksheet(config.sheetName)
+
+      // Configurar columnas automáticamente
+      worksheet.columns = Object.keys(rows[0] ?? {}).map((key) => ({
+        header: key,
+        key: key,
+        width: Math.max(
           key.length,
           ...rows.map((r) => String(r[key] ?? '').length)
         ) + 2,
       }))
-      ws['!cols'] = cols
 
-      XLSX.utils.book_append_sheet(wb, ws, config.sheetName)
+      // Agregar filas
+      rows.forEach((row) => {
+        worksheet.addRow(row)
+      })
+
+      // Estilo encabezados
+      worksheet.getRow(1).font = {
+        bold: true,
+      }
+
+      // Generar archivo
+      const buffer = await workbook.xlsx.writeBuffer()
+
+      const blob = new Blob(
+        [buffer],
+        {
+          type:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }
+      )
+
       const date = new Date().toISOString().split('T')[0]
-      XLSX.writeFile(wb, `cafeteria_${config.filename}_${date}.xlsx`)
+
+      saveAs(
+        blob,
+        `cafeteria_${config.filename}_${date}.xlsx`
+      )
     } catch (err) {
       console.error('Error al exportar:', err)
-      alert('Ocurrió un error al generar el archivo. Verifica la conexión con el servidor.')
+
+      alert(
+        'Ocurrió un error al generar el archivo. Verifica la conexión con el servidor.'
+      )
     }
   }
 
