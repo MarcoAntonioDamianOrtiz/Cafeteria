@@ -8,6 +8,7 @@ import {
   type User,
 } from 'firebase/auth'
 import { auth } from '@/services/firebase'
+import { authService } from '@/services/auth.service'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()
@@ -20,8 +21,21 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => true)
 
   function init() {
-    onAuthStateChanged(auth, (firebaseUser) => {
+    onAuthStateChanged(auth, async (firebaseUser) => {
       user.value = firebaseUser
+
+      // Si hay sesión de Firebase, sincronizar con el backend
+      if (firebaseUser) {
+        try {
+          await authService.loginWithFirebase()
+        } catch (e) {
+          // El backend puede no estar disponible en desarrollo — no bloquear
+          console.warn('[auth] No se pudo sincronizar con el backend:', e)
+        }
+      } else {
+        authService.clearTokens()
+      }
+
       isInitialized.value = true
     })
   }
@@ -31,6 +45,7 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
     try {
       await signInWithEmailAndPassword(auth, email, password)
+      // onAuthStateChanged llama a authService.loginWithFirebase() automáticamente
       await router.push('/dashboard')
     } catch (e: unknown) {
       error.value = getErrorMessage((e as { code?: string }).code ?? '')
@@ -41,6 +56,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout() {
     await signOut(auth)
+    authService.clearTokens()
     user.value = null
     router.push('/login')
   }

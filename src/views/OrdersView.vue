@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import api from '@/services/api'
+import { ordersService } from '@/services/orders.service'
 import type { OrderStatus } from '@/types/api.types'
 
 interface OrderItem {
@@ -29,6 +29,7 @@ interface Order {
 
 const orders = ref<Order[]>([])
 const isLoading = ref(true)
+const loadError = ref<string | null>(null)
 const activeFilter = ref<OrderStatus | 'all'>('all')
 const searchQuery = ref('')
 const selectedOrder = ref<Order | null>(null)
@@ -76,12 +77,14 @@ const countByStatus = computed(() => ({
 
 async function fetchOrders() {
   isLoading.value = true
+  loadError.value = null
   try {
-    // TODO: reemplazar con el endpoint real
-    // const { data } = await api.get('/pedidos/')
-    // orders.value = data.results ?? data
+    orders.value = await ordersService.getAll(
+      activeFilter.value !== 'all' ? { status: activeFilter.value } : undefined
+    )
   } catch (err) {
     console.error('Error al cargar pedidos:', err)
+    loadError.value = 'No se pudieron cargar los pedidos. Verifica la conexión con el servidor.'
   } finally {
     isLoading.value = false
   }
@@ -93,11 +96,10 @@ async function advanceStatus(id: number) {
   const next = nextStatus[order.status]
   if (!next) return
   try {
-    // TODO: reemplazar con el endpoint real
-    // await api.patch(`/pedidos/${id}/`, { status: next })
-    order.status = next
-    order.updatedAt = new Date().toISOString()
-    if (selectedOrder.value?.id === id) selectedOrder.value = { ...order }
+    const updated = await ordersService.updateStatus(id, next)
+    const idx = orders.value.findIndex(o => o.id === id)
+    if (idx !== -1) orders.value[idx] = updated
+    if (selectedOrder.value?.id === id) selectedOrder.value = { ...updated }
   } catch (err) {
     console.error('Error al actualizar estado:', err)
   }
@@ -105,8 +107,7 @@ async function advanceStatus(id: number) {
 
 async function cancelOrder(id: number) {
   try {
-    // TODO: reemplazar con el endpoint real
-    // await api.patch(`/pedidos/${id}/`, { status: 'cancelled' })
+    await ordersService.cancel(id)
     const order = orders.value.find(o => o.id === id)
     if (order) order.status = 'cancelled'
     closeModal()
@@ -148,13 +149,20 @@ onMounted(() => {
         :key="f.value"
         class="filter-btn"
         :class="activeFilter === f.value ? 'filter-btn--active' : 'filter-btn--inactive'"
-        @click="activeFilter = f.value"
+        @click="activeFilter = f.value; fetchOrders()"
       >
         {{ f.label }}
         <span class="filter-count" :class="activeFilter === f.value ? 'filter-count--active' : 'filter-count--inactive'">
           {{ countByStatus[f.value] }}
         </span>
       </button>
+    </div>
+
+    <!-- Error -->
+    <div v-if="loadError" class="flex items-center gap-3 px-5 py-4 bg-red-50 border border-red-200 rounded-2xl">
+      <span class="text-red-500 text-xl">⚠️</span>
+      <p class="text-sm text-red-600 font-medium">{{ loadError }}</p>
+      <button class="ml-auto text-sm font-medium text-red-600 hover:text-red-800" @click="fetchOrders">Reintentar</button>
     </div>
 
     <!-- Cargando -->
@@ -173,7 +181,7 @@ onMounted(() => {
     </div>
 
     <!-- Sin pedidos -->
-    <div v-else-if="filteredOrders.length === 0" class="empty-state">
+    <div v-else-if="filteredOrders.length === 0 && !loadError" class="empty-state">
       <p class="empty-state__icon">🛍️</p>
       <p class="empty-state__title">
         {{ orders.length === 0 ? 'No hay pedidos' : 'No hay pedidos que coincidan' }}
@@ -184,7 +192,7 @@ onMounted(() => {
     </div>
 
     <!-- Tarjetas de pedidos -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div v-else-if="!isLoading" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
       <div
         v-for="order in filteredOrders"
         :key="order.id"

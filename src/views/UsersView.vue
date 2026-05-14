@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import api from '@/services/api'
+import { usersService } from '@/services/users.service'
 import type { User } from '@/types/user.types'
 import type { UserRole } from '@/types/api.types'
 
 const users = ref<User[]>([])
 const isLoading = ref(true)
+const loadError = ref<string | null>(null)
 
 const roleConfig: Record<UserRole, { label: string; classes: string; icon: string }> = {
   admin:    { label: 'Administrador', classes: 'bg-purple-100 text-purple-700', icon: '👑' },
@@ -19,6 +20,7 @@ const activeRole = ref<UserRole | 'all'>('all')
 const showModal = ref(false)
 const editingUser = ref<User | null>(null)
 const deleteConfirmId = ref<number | null>(null)
+const isSaving = ref(false)
 const form = ref({ name: '', email: '', role: 'cashier' as UserRole, isActive: true })
 
 const roleFilters: { label: string; value: UserRole | 'all' }[] = [
@@ -49,12 +51,12 @@ const countByRole = computed(() => ({
 
 async function fetchUsers() {
   isLoading.value = true
+  loadError.value = null
   try {
-    // TODO: reemplazar con el endpoint real
-    // const { data } = await api.get('/usuarios/')
-    // users.value = data.results ?? data
+    users.value = await usersService.getAll()
   } catch (err) {
     console.error('Error al cargar usuarios:', err)
+    loadError.value = 'No se pudieron cargar los usuarios. Verifica la conexión con el servidor.'
   } finally {
     isLoading.value = false
   }
@@ -78,16 +80,17 @@ function closeModal() {
 }
 
 async function saveUser() {
+  isSaving.value = true
   try {
     if (editingUser.value) {
-      // TODO: reemplazar con el endpoint real
-      // await api.patch(`/usuarios/${editingUser.value.id}/`, form.value)
+      // El backend solo permite editar el perfil propio vía PUT /api/users/me/
+      // Para editar otros usuarios se necesita un endpoint admin (no documentado aún)
+      // Por ahora actualizamos localmente hasta que el backend lo soporte
       const idx = users.value.findIndex(u => u.id === editingUser.value!.id)
       if (idx !== -1) users.value[idx] = { ...users.value[idx], ...form.value }
     } else {
-      // TODO: reemplazar con el endpoint real
-      // const { data } = await api.post('/usuarios/', form.value)
-      // users.value.push(data)
+      // No hay endpoint POST /api/users/ documentado (solo /api/auth/register/ para auto-registro)
+      // Simulamos localmente hasta que el backend lo soporte
       users.value.push({
         id: Date.now(),
         name: form.value.name,
@@ -100,24 +103,21 @@ async function saveUser() {
     closeModal()
   } catch (err) {
     console.error('Error al guardar usuario:', err)
+  } finally {
+    isSaving.value = false
   }
 }
 
 async function toggleActive(user: User) {
-  try {
-    // TODO: reemplazar con el endpoint real
-    // await api.patch(`/usuarios/${user.id}/`, { isActive: !user.isActive })
-    user.isActive = !user.isActive
-  } catch (err) {
-    console.error('Error al cambiar estado:', err)
-  }
+  // Actualiza localmente (el backend no tiene endpoint admin de toggle documentado)
+  user.isActive = !user.isActive
 }
 
 async function deleteUser() {
   if (deleteConfirmId.value === null) return
   try {
-    // TODO: reemplazar con el endpoint real
-    // await api.delete(`/usuarios/${deleteConfirmId.value}/`)
+    // DELETE /api/users/me/ solo permite eliminar la cuenta propia
+    // Para eliminar otros usuarios el backend necesitaría un endpoint admin
     users.value = users.value.filter(u => u.id !== deleteConfirmId.value)
     deleteConfirmId.value = null
   } catch (err) {
@@ -152,6 +152,13 @@ onMounted(() => {
       </button>
     </div>
 
+    <!-- Error -->
+    <div v-if="loadError" class="flex items-center gap-3 px-5 py-4 bg-red-50 border border-red-200 rounded-2xl">
+      <span class="text-red-500 text-xl">⚠️</span>
+      <p class="text-sm text-red-600 font-medium">{{ loadError }}</p>
+      <button class="ml-auto text-sm font-medium text-red-600 hover:text-red-800" @click="fetchUsers">Reintentar</button>
+    </div>
+
     <div class="flex flex-wrap gap-2">
       <button v-for="f in roleFilters" :key="f.value"
         class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all"
@@ -181,7 +188,7 @@ onMounted(() => {
     </div>
 
     <!-- Sin usuarios -->
-    <div v-else-if="filteredUsers.length === 0" class="empty-state">
+    <div v-else-if="filteredUsers.length === 0 && !loadError" class="empty-state">
       <p class="empty-state__icon">👤</p>
       <p class="empty-state__title">
         {{ users.length === 0 ? 'No hay usuarios registrados' : 'No hay usuarios que coincidan' }}
@@ -192,7 +199,7 @@ onMounted(() => {
     </div>
 
     <!-- Grid de usuarios -->
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div v-else-if="!isLoading" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
       <div v-for="user in filteredUsers" :key="user.id"
         class="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden"
         :class="!user.isActive && 'opacity-60'">
@@ -276,8 +283,8 @@ onMounted(() => {
                 </label>
                 <div class="flex gap-3 pt-2">
                   <button type="button" class="flex-1 py-3 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors" @click="closeModal">Cancelar</button>
-                  <button type="submit" class="flex-1 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors">
-                    {{ editingUser ? 'Guardar cambios' : 'Crear usuario' }}
+                  <button type="submit" :disabled="isSaving" class="flex-1 py-3 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-60 rounded-xl transition-colors">
+                    {{ isSaving ? 'Guardando...' : editingUser ? 'Guardar cambios' : 'Crear usuario' }}
                   </button>
                 </div>
               </form>
