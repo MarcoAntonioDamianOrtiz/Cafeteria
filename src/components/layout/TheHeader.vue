@@ -79,14 +79,6 @@ async function handleExport() {
       >
         <span class="text-base">{{ ui.isDark ? '☀️' : '🌙' }}</span>
       </button>
-
-      <!-- Volver a la tienda -->
-      <button
-        class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors"
-      >
-        <span>🏪</span>
-        <span class="hidden sm:inline">Volver a la Tienda</span>
-      </button>
     </div>
   </header>
 </template>
