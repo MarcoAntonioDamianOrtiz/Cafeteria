@@ -9,7 +9,8 @@ const ui = useUiStore()
 <template>
   <div
     class="flex h-screen overflow-hidden transition-colors duration-200"
-    :class="ui.isDark ? 'dark bg-stone-900' : 'bg-amber-50'"
+    :class="ui.isDark ? 'dark' : ''"
+    :style="ui.isDark ? 'background-color: #0f172a;' : 'background-color: #eff6ff;'"
   >
     <TheSidebar />
     <div
@@ -17,7 +18,10 @@ const ui = useUiStore()
       :class="ui.sidebarOpen ? 'ml-64' : 'ml-16'"
     >
       <TheHeader />
-      <main class="flex-1 overflow-y-auto p-6">
+      <main
+        class="flex-1 overflow-y-auto p-6"
+        :style="ui.isDark ? 'background-color: #0f172a;' : ''"
+      >
         <RouterView />
       </main>
     </div>
