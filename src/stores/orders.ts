@@ -21,14 +21,13 @@ export const useOrdersStore = defineStore('orders', () => {
   )
 
   async function fetchOrders(params?: { status?: OrderStatus; date?: string }) {
-    isLoading.value = true
-    try {
-      const res = await ordersService.getAll(params)
-      orders.value = res.results
-    } finally {
-      isLoading.value = false
-    }
+  isLoading.value = true
+  try {
+    orders.value = await ordersService.getAll(params)  // ✅ ya es array
+  } finally {
+    isLoading.value = false
   }
+}
 
   async function updateStatus(id: number, status: OrderStatus) {
     const updated = await ordersService.updateStatus(id, status)

@@ -28,6 +28,8 @@ const navItems = [
   { name: 'Ventas',    path: '/reports',   icon: '▲' },
   { name: 'Clientes',  path: '/users',     icon: '◉' },
   { name: 'Ajustes',   path: '/settings',  icon: '⚙' },
+  { name: 'Pagos', path: '/payments', icon: '💳' },
+  { name: 'Ayuda', path: '/help',     icon: '❓' },
 ]
 
 function isActive(path: string) {

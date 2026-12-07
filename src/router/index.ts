@@ -26,6 +26,8 @@ const router = createRouter({
         { path: 'reports',    name: 'reports',         component: () => import('@/views/ReportsView.vue')     },
         { path: 'users',      name: 'users',           component: () => import('@/views/UsersView.vue'),      meta: { requiresAdmin: true } },
         { path: 'settings',   name: 'settings',        component: () => import('@/views/SettingsView.vue')    },
+        { path: 'payments', name: 'payments', component: () => import('@/views/PaymentsView.vue') },
+        { path: 'help',     name: 'help',     component: () => import('@/views/HelpView.vue')     },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
